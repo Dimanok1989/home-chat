@@ -18,6 +18,10 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    outgoingMode: {
+        type: String,
+        default: null,
+    },
     signals: {
         type: Array,
         required: true,
@@ -820,8 +824,13 @@ watch(() => props.signals.length, () => {
 }, { immediate: true });
 
 onMounted(() => {
-    if (pendingOffer) receiveOffer(pendingOffer);
-    else callPhase.value = 'pre-call';
+    if (pendingOffer) {
+        receiveOffer(pendingOffer);
+        return;
+    }
+
+    callPhase.value = 'pre-call';
+    if (props.outgoingMode) void startCall(props.outgoingMode === 'video');
 });
 
 onUnmounted(() => endCall('ended', false, true));

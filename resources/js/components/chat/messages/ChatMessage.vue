@@ -144,6 +144,10 @@ function handleStartDirectToRegUser() {
                 class="whitespace-pre-wrap break-words"
             >
                 <ChatLinkifiedText :text="message.body" />
+                <time v-if="!message.link_preview" :datetime="message.created_at"
+                    class="ml-2 inline-block align-baseline text-[11px] leading-none whitespace-nowrap text-slate-500 tabular-nums dark:text-slate-400">
+                    {{ formatTime(message.created_at) }}
+                </time>
             </p>
 
             <p
@@ -199,13 +203,13 @@ function handleStartDirectToRegUser() {
         <!-- Call message -->
         <div
             v-else-if="callInfo"
-            class="flex max-w-[75%] items-end gap-2"
+            class="flex max-w-[88%] items-end gap-2 md:max-w-[75%]"
             :class="message.is_mine ? 'flex-row-reverse' : ''"
         >
             <div
                 class="message-bubble flex items-center gap-3 rounded-2xl px-4 py-3"
                 :class="message.is_mine
-                    ? 'bg-blue-200 text-gray-900 dark:bg-blue-900 dark:text-gray-100'
+                    ? 'bg-teal-100 text-gray-900 dark:bg-teal-950 dark:text-gray-100'
                     : 'border border-gray-100 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-100'"
             >
                 <!-- Call icon -->
@@ -262,7 +266,7 @@ function handleStartDirectToRegUser() {
 
         <div
             v-else-if="!message.is_mine"
-            class="flex max-w-[75%] items-end gap-2"
+            class="flex max-w-[88%] items-end gap-2 md:max-w-[75%]"
         >
             <div class="relative shrink-0 self-end pb-1">
                 <button
@@ -314,7 +318,7 @@ function handleStartDirectToRegUser() {
             </div>
 
             <div
-                class="message-bubble rounded-2xl px-4 py-2"
+                class="message-bubble rounded-2xl rounded-bl-md px-3 py-1.5 shadow-xs"
                 :class="[
                     'border border-gray-100 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-100',
                     messageCanShowContextMenu(message) ? 'cursor-context-menu' : '',
@@ -353,6 +357,10 @@ function handleStartDirectToRegUser() {
                     class="whitespace-pre-wrap break-words text-sm"
                 >
                     <ChatLinkifiedText :text="message.body" />
+                    <time v-if="!message.link_preview" :datetime="message.created_at"
+                        class="ml-2 inline-block align-baseline text-[11px] leading-none whitespace-nowrap text-slate-500 tabular-nums dark:text-slate-400">
+                        {{ formatTime(message.created_at) }}
+                    </time>
                 </p>
 
                 <ChatLinkPreview
@@ -361,8 +369,8 @@ function handleStartDirectToRegUser() {
                     :is-mine="false"
                 />
 
-                <p
-                    class="mt-1 text-right text-xs text-gray-400 dark:text-gray-500"
+                <p v-if="!message.body || message.link_preview"
+                    class="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400"
                 >
                     {{ formatTime(message.created_at) }}
                 </p>
@@ -371,9 +379,9 @@ function handleStartDirectToRegUser() {
 
         <div
             v-else
-            class="message-bubble max-w-[75%] rounded-2xl px-4 py-2"
+            class="message-bubble max-w-[82%] rounded-2xl rounded-br-md px-3 py-1.5 shadow-xs md:max-w-[75%]"
             :class="[
-                'bg-blue-200 text-gray-900 dark:bg-blue-900 dark:text-gray-100',
+                'bg-teal-100 text-gray-900 dark:bg-teal-950 dark:text-gray-100',
                 messageCanShowContextMenu(message) ? 'cursor-context-menu' : '',
                 highlighted ? 'message-bubble-highlight-mine' : '',
             ]"
@@ -414,8 +422,8 @@ function handleStartDirectToRegUser() {
                 :is-mine="true"
             />
 
-            <p
-                class="mt-1 text-right text-xs text-gray-500 dark:text-gray-400"
+            <p v-if="!message.body || message.link_preview"
+                class="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400"
             >
                 {{ formatTime(message.created_at) }}
             </p>

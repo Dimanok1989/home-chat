@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { formatTime } from '../../../utils/chatFormat';
 import { useTheme } from '../../../composables/useTheme';
 import ChatEditProfileModal from './ChatEditProfileModal.vue';
 import ChatSidebarMenu from './menu/ChatSidebarMenu.vue';
@@ -44,7 +45,6 @@ const searchResults = ref([]);
 const searching = ref(false);
 let searchDebounceTimer = null;
 
-const activeTab = ref('users');
 const sidebarView = ref('chats');
 const profile = ref(null);
 const profileLoading = ref(false);
@@ -53,17 +53,26 @@ const showEditProfileModal = ref(false);
 const savingProfile = ref(false);
 const editProfileError = ref('');
 
-const directRooms = computed(() => props.rooms.filter((room) => room.type === 'direct'));
-const groupRooms = computed(() => props.rooms.filter((room) => room.type === 'global' || room.type === 'group'));
+const roomFilters = [
+    { id: 'all', label: 'Все' },
+    { id: 'direct', label: 'Личные' },
+    { id: 'group', label: 'Групповые' },
+];
+const roomFilter = ref('all');
 
-const directUnreadTotal = computed(() =>
-    directRooms.value.reduce((sum, room) => sum + (room.unread_count || 0), 0)
-);
-const groupUnreadTotal = computed(() =>
-    groupRooms.value.reduce((sum, room) => sum + (room.unread_count || 0), 0)
-);
+const filteredRooms = computed(() => {
+    const query = searchQuery.value.trim().toLocaleLowerCase();
 
-const showSearchResults = computed(() => searchQuery.value.trim().length > 0 && sidebarView.value === 'chats');
+    return props.rooms.filter((room) => {
+        const type = room.type === 'direct' ? 'direct' : 'group';
+
+        return (roomFilter.value === 'all' || roomFilter.value === type)
+            && room.title.toLocaleLowerCase().includes(query);
+    });
+});
+
+const hasSearch = computed(() => searchQuery.value.trim().length > 0);
+const showSearchResults = computed(() => hasSearch.value && roomFilter.value !== 'group');
 
 function formatUnreadCount(count) {
     if (count > 9) {
@@ -71,6 +80,16 @@ function formatUnreadCount(count) {
     }
 
     return String(count);
+}
+
+const roomDateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
+
+function formatRoomTime(value) {
+    const date = new Date(value);
+
+    return date.toDateString() === new Date().toDateString()
+        ? formatTime(value)
+        : roomDateFormatter.format(date);
 }
 
 function formatRoomPreview(room) {
@@ -100,7 +119,7 @@ function roomAvatar(room) {
     }
 
     return {
-        avatarUrl: null,
+        avatarUrl: room.avatar_url,
         name: room.title,
         initial: null,
         online: false,
@@ -111,7 +130,7 @@ function isEmptyRoomPreview(room) {
     return !room.last_message?.preview;
 }
 
-async function performSearch(query) {
+async function performSearch(query, signal) {
     const trimmed = query.trim();
 
     if (!trimmed) {
@@ -125,6 +144,7 @@ async function performSearch(query) {
     try {
         const params = new URLSearchParams({ q: trimmed });
         const response = await fetch(`/api/users/search?${params}`, {
+            signal,
             headers: { Accept: 'application/json' },
             credentials: 'same-origin',
         });
@@ -134,15 +154,17 @@ async function performSearch(query) {
         }
 
         const data = await response.json();
-        searchResults.value = data.users ?? [];
+        if (!signal.aborted) searchResults.value = data.users ?? [];
     } catch {
-        searchResults.value = [];
+        if (!signal.aborted) searchResults.value = [];
     } finally {
-        searching.value = false;
+        if (!signal.aborted) searching.value = false;
     }
 }
 
-watch(searchQuery, (value) => {
+watch(searchQuery, (value, _, onCleanup) => {
+    const controller = new AbortController();
+    onCleanup(() => controller.abort());
     clearTimeout(searchDebounceTimer);
 
     if (!value.trim()) {
@@ -153,7 +175,7 @@ watch(searchQuery, (value) => {
 
     searching.value = true;
     searchDebounceTimer = setTimeout(() => {
-        performSearch(value);
+        performSearch(value, controller.signal);
     }, 300);
 });
 
@@ -314,7 +336,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <aside class="flex h-full w-full shrink-0 flex-col bg-white dark:bg-gray-900 md:my-3 md:mx-2 md:h-auto md:w-90 md:rounded-lg md:border md:border-gray-100 dark:md:border-gray-800">
+    <aside class="flex h-full w-full shrink-0 flex-col bg-white dark:bg-gray-900 md:w-72 md:rounded-2xl md:shadow-sm lg:w-80 2xl:w-92">
         <!-- Incoming call notification banner -->
         <div
             v-if="incomingCall"
@@ -378,10 +400,6 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <div class="border-b border-gray-100 p-3 dark:border-gray-800 md:hidden">
-            <h1 class="text-lg font-semibold">{{ sidebarView === 'profile' ? 'Профиль' : 'Чаты' }}</h1>
-        </div>
-
         <div v-if="sidebarView === 'chats'" class="border-b border-gray-100 p-3 dark:border-gray-800">
             <div class="flex items-center gap-2">
                 <ChatSidebarMenu
@@ -394,75 +412,30 @@ onUnmounted(() => {
                     @logout="logout"
                 />
 
+                <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3 text-slate-500 focus-within:ring-2 focus-within:ring-teal-600 dark:bg-gray-800 dark:text-slate-400">
+                    <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" />
+                    </svg>
+                    <input v-model="searchQuery" type="search" aria-label="Поиск чатов и людей"
+                        placeholder="Поиск" class="min-w-0 flex-1 py-2.5 text-sm text-gray-900 outline-none dark:text-gray-100" />
+                </label>
                 <button
                     type="button"
-                    class="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900"
-                    :aria-label="isDark ? 'Включить светлую тему' : 'Включить тёмную тему'"
-                    @click="handleToggleTheme"
+                    class="grid size-9 shrink-0 place-items-center rounded-full bg-teal-700 text-white transition hover:bg-teal-800 dark:bg-teal-800"
+                    aria-label="Новая группа" title="Новая группа"
+                    @click="emit('openCreateGroup')"
                 >
-                    <svg
-                        v-if="isDark"
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-                    </svg>
-                    <svg
-                        v-else
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 5v14M5 12h14" />
                     </svg>
                 </button>
             </div>
 
-            <!-- Tabs -->
-            <div class="mt-3 flex gap-1 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800">
-                <button
-                    type="button"
-                    class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-                    :class="activeTab === 'users'
-                        ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                        : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                    @click="activeTab = 'users'"
-                >
-                    Личные чаты
-                    <span
-                        v-if="directUnreadTotal > 0"
-                        class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-500 px-1.5 text-xs font-semibold text-white"
-                    >
-                        {{ formatUnreadCount(directUnreadTotal) }}
-                    </span>
-                </button>
-                <button
-                    type="button"
-                    class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-                    :class="activeTab === 'chats'
-                        ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                        : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
-                    @click="activeTab = 'chats'"
-                >
-                    Групповые
-                    <span
-                        v-if="groupUnreadTotal > 0"
-                        class="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-500 px-1.5 text-xs font-semibold text-white"
-                    >
-                        {{ formatUnreadCount(groupUnreadTotal) }}
-                    </span>
+            <div class="mt-3 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-gray-800" role="group" aria-label="Фильтр чатов">
+                <button v-for="filter in roomFilters" :key="filter.id" type="button"
+                    :aria-pressed="roomFilter === filter.id" @click="roomFilter = filter.id"
+                    class="min-w-0 flex-1 rounded-lg px-1 py-1.5 text-sm font-semibold text-slate-600 hover:text-teal-700 aria-pressed:bg-white aria-pressed:text-teal-800 aria-pressed:shadow-xs dark:text-slate-300 dark:aria-pressed:bg-gray-700 dark:aria-pressed:text-teal-200">
+                    {{ filter.label }}
                 </button>
             </div>
         </div>
@@ -479,15 +452,7 @@ onUnmounted(() => {
             />
 
             <template v-else>
-                <!-- Users tab (direct chats) -->
-                <div v-if="activeTab === 'users'" class="p-2">
-                    <input
-                        v-model="searchQuery"
-                        type="search"
-                        placeholder="Поиск по имени"
-                        class="mb-2 w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
-                    />
-
+                <div class="p-2">
                     <!-- Search results -->
                     <template v-if="showSearchResults">
                         <p class="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -525,96 +490,29 @@ onUnmounted(() => {
                         </p>
                     </template>
 
-                    <!-- Direct chats list -->
-                    <template v-else>
-                        <p class="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                            Пользователи
-                        </p>
-
-                        <ul>
-                            <li
-                                v-for="room in directRooms"
-                                :key="room.id"
-                                class="mb-1"
-                            >
-                                <div
-                                    role="button"
-                                    tabindex="0"
-                                    class="flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors"
-                                    :class="[
-                                        room.id === activeRoomId
-                                            ? 'bg-blue-50 dark:bg-blue-950/40'
-                                            : 'hover:bg-gray-100 dark:hover:bg-gray-800',
-                                        'cursor-context-menu',
-                                    ]"
-                                    @click="handleRoomClick(room.id)"
-                                    @keydown="onRoomKeydown($event, room.id)"
-                                    @contextmenu.prevent="handleRoomContextMenu($event, room)"
-                                >
-                                    <ChatUserAvatar
-                                        :avatar-url="roomAvatar(room).avatarUrl"
-                                        :name="roomAvatar(room).name"
-                                        :initial="roomAvatar(room).initial"
-                                        :online="roomAvatar(room).online"
-                                        size="md"
-                                    />
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block truncate text-sm font-semibold">{{ room.title }}</span>
-                                        <span
-                                            class="mt-0.5 block truncate text-xs"
-                                            :class="isEmptyRoomPreview(room)
-                                                ? 'italic text-gray-500/50 dark:text-gray-400/50'
-                                                : 'text-gray-500 dark:text-gray-400'"
-                                        >
-                                            <ChatLinkifiedText :text="formatRoomPreview(room)" />
-                                        </span>
-                                    </span>
-                                    <span
-                                        v-if="room.unread_count > 0"
-                                        class="flex h-5 min-w-5 shrink-0 self-center items-center justify-center rounded-full bg-blue-500 px-1.5 text-xs font-semibold text-white"
-                                        :aria-label="`${room.unread_count} непрочитанных`"
-                                    >
-                                        {{ formatUnreadCount(room.unread_count) }}
-                                    </span>
-                                </div>
-                            </li>
-                        </ul>
-
-                        <p v-if="directRooms.length === 0" class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                            Нет диалогов
-                        </p>
-                    </template>
-                </div>
-
-                <!-- Chats tab (global + group) -->
-                <div v-else class="p-2">
-                    <button
-                        type="button"
-                        class="mb-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
-                        @click="emit('openCreateGroup')"
-                    >
-                        Новая группа
-                    </button>
-
-                    <p class="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    <p v-if="showSearchResults" class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                         Чаты
                     </p>
-
                     <ul>
                         <li
-                            v-for="room in groupRooms"
+                            v-for="room in filteredRooms"
                             :key="room.id"
                             class="mb-1"
                         >
                             <div
                                 role="button"
                                 tabindex="0"
-                                class="flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors"
-                                :class="room.id === activeRoomId
-                                    ? 'bg-blue-50 dark:bg-blue-950/40'
-                                    : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+                                :aria-current="room.id === activeRoomId ? 'true' : undefined"
+                                class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors"
+                                :class="[
+                                    room.id === activeRoomId
+                                        ? 'bg-teal-50 ring-1 ring-inset ring-teal-200 dark:bg-teal-950/60 dark:ring-teal-800'
+                                        : 'hover:bg-gray-100 dark:hover:bg-gray-800',
+                                    'cursor-context-menu',
+                                ]"
                                 @click="handleRoomClick(room.id)"
                                 @keydown="onRoomKeydown($event, room.id)"
+                                @contextmenu.prevent="handleRoomContextMenu($event, room)"
                             >
                                 <ChatUserAvatar
                                     :avatar-url="roomAvatar(room).avatarUrl"
@@ -626,7 +524,7 @@ onUnmounted(() => {
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-sm font-semibold">{{ room.title }}</span>
                                     <span
-                                        class="mt-0.5 block truncate text-xs"
+                                        class="mt-0.5 block truncate text-[13px]"
                                         :class="isEmptyRoomPreview(room)
                                             ? 'italic text-gray-500/50 dark:text-gray-400/50'
                                             : 'text-gray-500 dark:text-gray-400'"
@@ -634,19 +532,23 @@ onUnmounted(() => {
                                         <ChatLinkifiedText :text="formatRoomPreview(room)" />
                                     </span>
                                 </span>
-                                <span
-                                    v-if="room.unread_count > 0"
-                                    class="flex h-5 min-w-5 shrink-0 self-center items-center justify-center rounded-full bg-blue-500 px-1.5 text-xs font-semibold text-white"
-                                    :aria-label="`${room.unread_count} непрочитанных`"
-                                >
-                                    {{ formatUnreadCount(room.unread_count) }}
+                                <span class="flex shrink-0 flex-col items-end gap-1">
+                                    <time v-if="room.last_message_at" :datetime="room.last_message_at"
+                                        class="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                                        {{ formatRoomTime(room.last_message_at) }}
+                                    </time>
+                                    <span v-if="room.unread_count > 0"
+                                        class="flex h-5 min-w-5 items-center justify-center rounded-full bg-teal-700 px-1.5 text-xs font-semibold text-white dark:bg-teal-800"
+                                        :aria-label="`${room.unread_count} непрочитанных`">
+                                        {{ formatUnreadCount(room.unread_count) }}
+                                    </span>
                                 </span>
                             </div>
                         </li>
                     </ul>
 
-                    <p v-if="groupRooms.length === 0" class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-                        Нет чатов
+                    <p v-if="filteredRooms.length === 0" class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                        {{ hasSearch ? 'Чаты не найдены' : 'Нет чатов' }}
                     </p>
                 </div>
             </template>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\GroupSettingsUpdated;
 use App\Models\ChatRoom;
 use App\Models\User;
 use App\Support\BroadcastsChatRoomCreated;
@@ -9,7 +10,10 @@ use App\Support\BroadcastsUnreadCount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ChatRoomController extends Controller
 {
@@ -117,6 +121,75 @@ class ChatRoomController extends Controller
         return response()->json([
             'room' => $room->toApiArray($user),
         ], 201);
+    }
+
+    public function updateGroup(Request $request, ChatRoom $room): JsonResponse
+    {
+        abort_unless(
+            $room->type === ChatRoom::TYPE_GROUP
+                && (int) $room->creator_id === $request->user()->id
+                && $room->isAccessibleBy($request->user()),
+            403,
+        );
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
+        ]);
+
+        $disk = Storage::disk('local');
+        $newAvatar = null;
+
+        if ($request->hasFile('avatar')) {
+            $newAvatar = $request->file('avatar')->store('group-avatars', 'local');
+            abort_if($newAvatar === false, 500, 'Не удалось сохранить фото группы.');
+        }
+
+        try {
+            [$room, $previousAvatar] = DB::transaction(function () use ($room, $validated, $request, $newAvatar) {
+                $group = ChatRoom::query()->lockForUpdate()->findOrFail($room->id);
+                $previousAvatar = $group->avatar_path;
+                $group->name = $validated['name'];
+                $group->description = $validated['description'] ?? null;
+                $group->avatar_path = $newAvatar ?? ($request->boolean('remove_avatar') ? null : $previousAvatar);
+                $group->save();
+
+                return [$group, $previousAvatar];
+            });
+        } catch (\Throwable $exception) {
+            if ($newAvatar !== null) {
+                $disk->delete($newAvatar);
+            }
+
+            throw $exception;
+        }
+
+        if ($previousAvatar && $previousAvatar !== $room->avatar_path) {
+            $disk->delete($previousAvatar);
+        }
+
+        try {
+            broadcast(new GroupSettingsUpdated($room));
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
+        return response()->json(['room' => $room->groupSettings()]);
+    }
+
+    public function showAvatar(Request $request, ChatRoom $room): BinaryFileResponse
+    {
+        abort_unless($room->type === ChatRoom::TYPE_GROUP && $room->isAccessibleBy($request->user()), 403);
+
+        $disk = Storage::disk('local');
+        abort_unless($room->avatar_path && $disk->exists($room->avatar_path), 404);
+
+        return response()->file($disk->path($room->avatar_path), [
+            'Cache-Control' => 'private, no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function destroy(ChatRoom $room): JsonResponse

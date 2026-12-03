@@ -29,6 +29,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/chat-rooms', [ChatRoomController::class, 'index']);
     Route::post('/api/chat-rooms/direct', [ChatRoomController::class, 'storeDirect']);
     Route::post('/api/chat-rooms/group', [ChatRoomController::class, 'storeGroup']);
+    Route::patch('/api/chat-rooms/{room}/group', [ChatRoomController::class, 'updateGroup']);
+    Route::get('/api/chat-rooms/{room}/avatar', [ChatRoomController::class, 'showAvatar'])
+        ->name('chat-rooms.avatar');
     Route::delete('/api/chat-rooms/{room}', [ChatRoomController::class, 'destroy']);
     Route::post('/api/chat-rooms/{room}/read', [ChatRoomController::class, 'markRead']);
     Route::get('/api/users/search', [UserSearchController::class, 'index']);

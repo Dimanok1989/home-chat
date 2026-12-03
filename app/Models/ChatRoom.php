@@ -23,6 +23,7 @@ class ChatRoom extends Model
         'type',
         'name',
         'direct_hash',
+        'creator_id',
         'last_message_at',
     ];
 
@@ -242,9 +243,10 @@ class ChatRoom extends Model
             ->values()
             ->all();
 
-        return DB::transaction(function () use ($name, $memberIds) {
+        return DB::transaction(function () use ($name, $memberIds, $creatorId) {
             $room = self::query()->create([
                 'type' => self::TYPE_GROUP,
+                'creator_id' => $creatorId,
                 'name' => $name,
                 'direct_hash' => null,
             ]);
@@ -253,6 +255,19 @@ class ChatRoom extends Model
 
             return $room;
         });
+    }
+
+    public function groupSettings(): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->name ?? 'Чат',
+            'description' => $this->description,
+            'creator_id' => $this->creator_id,
+            'avatar_url' => $this->avatar_path
+                ? route('chat-rooms.avatar', ['room' => $this, 'v' => basename($this->avatar_path)], false)
+                : null,
+        ];
     }
 
     public function isAccessibleBy(User $user): bool
@@ -309,6 +324,10 @@ class ChatRoom extends Model
             'type' => $this->type,
             'title' => $this->titleFor($user),
             'peer' => $peer,
+            ...($this->type === self::TYPE_GROUP ? [
+                ...$this->groupSettings(),
+                'members' => $this->users->map(fn (User $member) => $member->toPeerPayload())->values()->all(),
+            ] : []),
             'last_message' => $lastMessage ? Message::previewPayload($lastMessage) : null,
             'last_message_at' => $this->last_message_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),

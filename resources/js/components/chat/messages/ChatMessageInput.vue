@@ -104,7 +104,7 @@ defineExpose({
                 @change="handleFileSelect"
             />
 
-            <div class="flex min-h-[50px] w-full items-end rounded-3xl border border-gray-100 bg-white px-1 dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex min-h-[50px] w-full items-end rounded-full border border-slate-200 bg-white px-1 shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <button
                     type="button"
                     class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 cursor-pointer"
@@ -130,7 +130,7 @@ defineExpose({
                 <button
                     type="submit"
                     :disabled="sending || !modelValue.trim()"
-                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition hover:bg-blue-600 cursor-pointer disabled:cursor-not-allowed disabled:bg-blue-300"
+                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white transition hover:bg-teal-800 cursor-pointer disabled:cursor-not-allowed disabled:bg-teal-700 disabled:opacity-50"
                     title="Отправить"
                 >
                     <svg

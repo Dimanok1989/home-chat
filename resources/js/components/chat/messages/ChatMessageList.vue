@@ -47,7 +47,7 @@ defineExpose({
 <template>
     <div
         ref="messagesContainer"
-        class="messages-scroll flex flex-1 flex-col-reverse gap-3 overflow-y-auto px-6 py-4"
+        class="messages-scroll flex flex-1 flex-col-reverse gap-1.5 overflow-y-auto px-3 py-2 md:px-2"
         @scroll="emit('scroll')"
     >
         <p

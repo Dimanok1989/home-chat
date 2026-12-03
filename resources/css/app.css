@@ -22,3 +22,25 @@
         transform: translateY(0);
     }
 }
+
+.chat-workspace {
+    --chat-wallpaper-tint: linear-gradient(135deg, rgb(225 232 158 / 63%), rgb(97 159 131 / 72%) 58%, rgb(183 211 162 / 62%));
+}
+
+.dark .chat-workspace {
+    --chat-wallpaper-tint: linear-gradient(135deg, rgb(25 47 39 / 86%), rgb(17 33 31 / 91%) 58%, rgb(30 55 42 / 87%));
+}
+
+.chat-workspace {
+    background-color: #9cc9ae;
+    background-image: var(--chat-wallpaper-tint), url('../images/chat-automotive-wallpaper.webp');
+    background-size: cover, 440px auto;
+}
+
+@media (width < 768px) {
+    .chat-conversation {
+        background-color: #9cc9ae;
+        background-image: var(--chat-wallpaper-tint), url('../images/chat-automotive-wallpaper.webp');
+        background-size: cover, 360px auto;
+    }
+}

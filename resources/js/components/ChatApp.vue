@@ -14,6 +14,8 @@ import ChatImageViewer from './chat/images/ChatImageViewer.vue';
 import ChatMessageInput from './chat/messages/ChatMessageInput.vue';
 import ChatMessageList from './chat/messages/ChatMessageList.vue';
 import ChatSendImageModal from './chat/images/ChatSendImageModal.vue';
+import ChatGroupDetails from './chat/sidebar/ChatGroupDetails.vue';
+import ChatUserAvatar from './chat/shared/ChatUserAvatar.vue';
 import ChatSidebar from './chat/sidebar/ChatSidebar.vue';
 import ChatSpinner from './chat/shared/ChatSpinner.vue';
 import ChatToast from './chat/shared/ChatToast.vue';
@@ -78,6 +80,7 @@ const callPeerUser = ref(null);
 const incomingCallOffer = ref(null);
 const callSignals = ref([]);
 const callInstance = ref(0);
+const outgoingCallMode = ref(null);
 const callRoomId = computed(() => rooms.value.find((room) =>
     room.type === 'direct' && Number(room.peer?.id) === Number(callPeerUser.value?.id)
 )?.id ?? null);
@@ -158,6 +161,24 @@ const activeRoom = computed(() => {
 
     return null;
 });
+
+const showGroupDetails = ref(false);
+const groupDetailsToggle = ref(null);
+
+watch(activeRoomId, () => {
+    showGroupDetails.value = activeRoom.value?.type === 'group'
+        && window.matchMedia('(min-width: 1280px)').matches;
+});
+
+function closeGroupDetails() {
+    showGroupDetails.value = false;
+    groupDetailsToggle.value?.focus();
+}
+
+function applyGroupSettings(settings) {
+    const room = rooms.value.find((item) => item.id === settings.id);
+    if (room?.type === 'group') Object.assign(room, settings);
+}
 
 const isChatOpen = computed(() => Boolean(activeRoomId.value || pendingDirectUser.value));
 
@@ -840,6 +861,9 @@ function handleProfileUpdated(payload) {
             room.title = payload.display_name;
         }
 
+        const memberIndex = room.members?.findIndex((member) => member.id === userId) ?? -1;
+        if (memberIndex >= 0) room.members[memberIndex] = peer;
+
         if (Number(room.last_message?.user_id) === userId) {
             room.last_message = {
                 ...room.last_message,
@@ -1029,6 +1053,7 @@ function subscribeRoomPresence(roomId) {
         .listen('.MessageSent', handleMessageSent)
         .listen('.MessageDeleted', handleMessageDeleted)
         .listen('.ProfileUpdated', handleProfileUpdated)
+        .listen('.GroupSettingsUpdated', applyGroupSettings)
         .listen('.MessageLinkPreviewReady', handleMessageLinkPreviewReady)
         .error((err) => {
             console.error('Echo presence error', err);
@@ -1071,7 +1096,7 @@ function closeActiveRoom() {
     clearReply();
 }
 
-function startCall() {
+function startCall(mode) {
     if (!activeRoom.value || activeRoom.value.type !== 'direct') {
         return;
     }
@@ -1079,11 +1104,13 @@ function startCall() {
     callSignals.value = [];
     incomingCallOffer.value = null;
     callPeerUser.value = activeRoom.value.peer;
+    outgoingCallMode.value = mode;
     callActive.value = true;
     history.pushState({ call: true }, '', '/call');
 }
 
 function endCall() {
+    outgoingCallMode.value = null;
     callActive.value = false;
     callPeerUser.value = null;
     incomingCallOffer.value = null;
@@ -1973,14 +2000,14 @@ onUnmounted(() => {
 <template>
     <div
         v-if="!appReady"
-        class="flex h-dvh items-center justify-center bg-gradient-to-br from-emerald-50 via-slate-50 to-blue-100 dark:from-gray-900 dark:via-slate-900 dark:to-gray-800"
+        class="chat-workspace flex h-dvh items-center justify-center"
     >
         <ChatSpinner size="lg" />
     </div>
 
     <div
         v-else
-        class="flex h-dvh bg-gradient-to-br from-emerald-50 via-slate-50 to-blue-100 text-gray-900 dark:from-gray-900 dark:via-slate-900 dark:to-gray-800 dark:text-gray-100 md:bg-gradient-to-br"
+        class="chat-workspace relative flex h-dvh text-gray-900 dark:text-gray-100 md:gap-3 md:p-3"
     >
         <ChatSidebar
             v-show="!isMobile || !mobileChatOpen"
@@ -1999,9 +2026,9 @@ onUnmounted(() => {
 
         <main
             v-show="!isMobile || mobileChatOpen"
-            class="relative flex min-h-0 min-w-0 flex-1 flex-col md:relative"
+            class="chat-conversation relative flex min-h-0 min-w-0 flex-1 flex-col md:relative"
             :class="isMobile && mobileChatOpen
-                ? 'fixed inset-0 z-10 bg-gradient-to-br from-emerald-50 via-slate-50 to-blue-100 dark:from-gray-900 dark:via-slate-900 dark:to-gray-800'
+                ? 'fixed inset-0 z-10'
                 : ''"
             @dragover="handleDragOver"
             @dragleave="handleDragLeave"
@@ -2011,7 +2038,7 @@ onUnmounted(() => {
 
             <header
                 v-if="isChatOpen"
-                class="z-20 mx-auto flex w-full max-w-250 shrink-0 items-center border-b border-gray-100 bg-white px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))] dark:border-gray-800 dark:bg-gray-900 md:rounded-b-lg md:border-l md:border-r md:px-6 md:pt-4"
+                class="z-20 mx-auto flex w-full max-w-[44rem] shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] dark:border-gray-800 dark:bg-gray-900 md:rounded-2xl md:border-0 md:px-3 md:pt-1.5 md:shadow-sm"
             >
                 <div class="flex min-w-0 flex-1 items-center gap-2">
                     <button
@@ -2035,17 +2062,39 @@ onUnmounted(() => {
                             <path d="M12 19l-7-7 7-7" />
                         </svg>
                     </button>
-                    <h1 class="truncate text-lg font-semibold">{{ activeRoom?.title }}</h1>
+                    <ChatUserAvatar
+                        :avatar-url="activeRoom?.avatar_url ?? activeRoom?.peer?.avatar_url"
+                        :name="activeRoom?.title"
+                        :initial="activeRoom?.peer?.initial"
+                        :online="roomOnline[activeRoomId]"
+                        size="sm"
+                    />
+                    <div class="min-w-0">
+                        <h1 class="truncate text-base font-bold">{{ activeRoom?.title }}</h1>
+                        <p v-if="activeRoom?.type === 'group'" class="text-xs text-teal-700 dark:text-teal-300">
+                            Участники · {{ activeRoom.members?.length ?? 0 }}
+                        </p>
+                    </div>
                 </div>
+
+                <button v-if="activeRoom?.type === 'group'" ref="groupDetailsToggle" type="button"
+                    class="grid size-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 aria-expanded:bg-teal-50 aria-expanded:text-teal-700 dark:text-slate-400 dark:hover:bg-gray-800 dark:aria-expanded:bg-teal-950 dark:aria-expanded:text-teal-200"
+                    :aria-expanded="showGroupDetails" :aria-controls="showGroupDetails ? 'group-details' : undefined"
+                    aria-label="О группе" title="О группе"
+                    @click="showGroupDetails = !showGroupDetails">
+                    <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M14 4v16m3-11h1m-1 4h1" />
+                    </svg>
+                </button>
 
                 <!-- Call button -->
                 <button
                     v-if="activeRoom?.type === 'direct'"
                     type="button"
                     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-emerald-600 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
-                    aria-label="Позвонить"
-                    title="Позвонить"
-                    @click="startCall"
+                    aria-label="Аудиозвонок"
+                    title="Аудиозвонок"
+                    @click="startCall('audio')"
                 >
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -2060,6 +2109,14 @@ onUnmounted(() => {
                         <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                     </svg>
                 </button>
+                <button v-if="activeRoom?.type === 'direct'" type="button"
+                    class="grid size-9 shrink-0 place-items-center rounded-full text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+                    aria-label="Видеозвонок" title="Видеозвонок" @click="startCall('video')">
+                    <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                        <rect x="3" y="6" width="13" height="12" rx="3" />
+                        <path d="m16 10 5-3v10l-5-3" />
+                    </svg>
+                </button>
             </header>
 
             <div
@@ -2072,12 +2129,12 @@ onUnmounted(() => {
             <div v-else class="relative flex min-h-0 flex-1 w-full flex-col md:items-center">
                 <div
                     v-if="!initialLoadDone"
-                    class="absolute inset-0 z-10 flex items-center justify-center bg-white/70 dark:bg-gray-900/70"
+                    class="absolute inset-0 z-10 flex items-center justify-center"
                 >
                     <ChatSpinner size="md" />
                 </div>
 
-                <div class="flex min-h-0 flex-1 w-full flex-col md:h-full md:max-w-200">
+                <div class="flex min-h-0 flex-1 w-full flex-col md:h-full md:max-w-[44rem]">
                     <ChatMessageList
                         ref="messageListRef"
                         :messages="messages"
@@ -2093,7 +2150,7 @@ onUnmounted(() => {
                     />
                 </div>
 
-                <div class="w-full shrink-0 md:max-w-200">
+                <div class="w-full shrink-0 md:max-w-[44rem]">
                     <ChatMessageInput
                         ref="messageInputRef"
                         v-model="newMessage"
@@ -2109,6 +2166,19 @@ onUnmounted(() => {
             </div>
         </main>
 
+        <button v-if="showGroupDetails && activeRoom?.type === 'group' && (!isMobile || mobileChatOpen)"
+            type="button" class="absolute inset-0 z-30 bg-slate-950/30 xl:hidden"
+            aria-label="Закрыть панель группы" tabindex="-1" @click="closeGroupDetails" />
+        <ChatGroupDetails
+            v-if="showGroupDetails && activeRoom?.type === 'group' && (!isMobile || mobileChatOpen)"
+            :key="activeRoomId"
+            :room="activeRoom"
+            :current-user-id="currentUserId"
+            :online-users="roomPresenceUsers[activeRoomId] ?? []"
+            @close="closeGroupDetails"
+            @saved="applyGroupSettings"
+        />
+
         <!-- Call overlay -->
         <div
             v-if="callActive && callPeerUser"
@@ -2120,6 +2190,7 @@ onUnmounted(() => {
                 :peer-user="callPeerUser"
                 :current-user-id="currentUserId"
                 :incoming-offer="incomingCallOffer"
+                :outgoing-mode="outgoingCallMode"
                 :signals="callSignals"
                 :online="roomOnline[activeRoomId] ?? false"
                 @end-call="endCall"
