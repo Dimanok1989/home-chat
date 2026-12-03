@@ -8,6 +8,23 @@ use Illuminate\Support\Str;
 
 class MessageAttachment extends Model
 {
+    public const PLAYBACK_TYPES = [
+        'audio/mpeg' => 'audio/mpeg',
+        'audio/mp4' => 'audio/mp4',
+        'audio/aac' => 'audio/aac',
+        'audio/ogg' => 'audio/ogg',
+        'audio/webm' => 'audio/webm',
+        'audio/flac' => 'audio/flac',
+        'audio/wav' => 'audio/wav',
+        'audio/x-wav' => 'audio/wav',
+        'audio/wave' => 'audio/wav',
+        'audio/vnd.wave' => 'audio/wav',
+        'audio/x-m4a' => 'audio/mp4',
+        'audio/x-flac' => 'audio/flac',
+        'application/ogg' => 'audio/ogg',
+        'audio/opus' => 'audio/ogg',
+    ];
+
     /**
      * @var list<string>
      */
@@ -59,6 +76,11 @@ class MessageAttachment extends Model
         ], true);
     }
 
+    public function playbackMimeType(): ?string
+    {
+        return self::PLAYBACK_TYPES[$this->mime_type] ?? null;
+    }
+
     public function toApiArray(): array
     {
         $isImage = $this->isImage();
@@ -73,6 +95,7 @@ class MessageAttachment extends Model
             'id' => $this->id,
             'url' => $isImage ? $this->url() : $downloadUrl,
             'download_url' => $downloadUrl,
+            'audio_url' => $this->playbackMimeType() !== null ? route('chat.files.audio', $this) : null,
             'mime_type' => $this->mime_type,
             'is_image' => $isImage,
             'original_name' => $this->original_name,

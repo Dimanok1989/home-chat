@@ -75,6 +75,7 @@ class MessageController extends Controller
         return response()->json([
             'messages' => $messages,
             'has_more' => $hasMore,
+            'last_read_message_id_by_others' => $room->lastReadMessageIdByOthers($user->id),
             'last_read_message_id' => $room->lastReadMessageIdFor($user->id),
             'first_unread_message_id' => $room->firstUnreadMessageIdFor($user->id),
             'unread_count' => $room->unreadCountFor($user->id),
@@ -128,6 +129,7 @@ class MessageController extends Controller
         return response()->json([
             'messages' => $messages,
             'has_more' => $hasMore,
+            'last_read_message_id_by_others' => $room->lastReadMessageIdByOthers($user->id),
             'last_read_message_id' => $lastReadId > 0 ? $lastReadId : null,
             'first_unread_message_id' => $room->firstUnreadMessageIdFor($user->id),
             'unread_count' => $room->unreadCountFor($user->id),
@@ -332,6 +334,7 @@ class MessageController extends Controller
     private function formatMessage(Message $message, ?int $currentUserId): array
     {
         $userName = $message->user?->name;
+        $isMine = $currentUserId !== null && $message->user_id === $currentUserId;
 
         return [
             'id' => $message->id,
@@ -342,7 +345,8 @@ class MessageController extends Controller
             'user_initial' => $message->user?->initial(),
             'body' => $message->body,
             'created_at' => $message->created_at?->toIso8601String(),
-            'is_mine' => $currentUserId !== null && $message->user_id === $currentUserId,
+            'is_mine' => $isMine,
+            'first_read_at' => $isMine ? $message->first_read_at?->toIso8601String() : null,
             'is_system' => $userName === null,
             'reply_to' => $message->replyToPayload(),
             'attachments' => $message->attachments->map(

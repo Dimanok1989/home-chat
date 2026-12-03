@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\MessagesRead;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -114,6 +115,15 @@ class ChatRoom extends Model
         return (int) $pivot->last_read_message_id;
     }
 
+    public function lastReadMessageIdByOthers(int $userId): ?int
+    {
+        $id = $this->users()->newPivotQuery()
+            ->where('user_id', '!=', $userId)
+            ->max('last_read_message_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     /**
      * @return \Illuminate\Database\Eloquent\Builder<Message>
      */
@@ -163,15 +173,40 @@ class ChatRoom extends Model
             return;
         }
 
-        $currentLastRead = $this->lastReadMessageIdFor($userId) ?? 0;
+        $event = DB::transaction(function () use ($userId, $messageId) {
+            $membership = $this->users()->newPivotStatementForId($userId);
+            $pivot = (clone $membership)->lockForUpdate()->first();
+            $previousReadId = $pivot->last_read_message_id ?? 0;
 
-        if ($messageId <= $currentLastRead) {
-            return;
+            if ($pivot === null || $previousReadId >= $messageId) {
+                return null;
+            }
+
+            $readAt = now();
+            $unread = $this->messages()
+                ->where('user_id', '!=', $userId)
+                ->where('id', '>', $previousReadId)
+                ->where('id', '<=', $messageId)
+                ->whereNull('first_read_at')
+                ->when($pivot->cleared_at, fn ($query, $clearedAt) => $query->where('created_at', '>', $clearedAt));
+
+            $firstReadIds = (clone $unread)->orderBy('id')->lockForUpdate()->pluck('id');
+
+            if ($firstReadIds->isNotEmpty()) {
+                $unread->toBase()->update(['first_read_at' => $readAt]);
+            }
+
+            $membership->update([
+                'last_read_message_id' => $messageId,
+                'updated_at' => $readAt,
+            ]);
+
+            return new MessagesRead($this->id, $userId, $messageId, $firstReadIds->all(), $readAt->toIso8601String());
+        }, 3);
+
+        if ($event !== null) {
+            broadcast($event);
         }
-
-        $this->users()->updateExistingPivot($userId, [
-            'last_read_message_id' => $messageId,
-        ]);
     }
 
     /**

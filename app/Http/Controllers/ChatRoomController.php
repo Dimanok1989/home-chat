@@ -207,7 +207,6 @@ class ChatRoomController extends Controller
 
         $room->users()->updateExistingPivot($user->id, [
             'cleared_at' => now(),
-            'last_read_message_id' => null,
         ]);
 
         return response()->json([
@@ -249,7 +248,7 @@ class ChatRoomController extends Controller
 
         return response()->json([
             'chat_room_id' => $room->id,
-            'last_read_message_id' => $messageId,
+            'last_read_message_id' => $room->lastReadMessageIdFor($user->id),
             'unread_count' => $unreadCount,
         ]);
     }

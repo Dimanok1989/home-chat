@@ -104,6 +104,64 @@ class ChatUploadsTest extends TestCase
         $this->assertDatabaseMissing('chat_uploads', ['id' => $expired]);
     }
 
+    public function test_audio_attachments_allow_playback_and_seeking_only_for_chat_members(): void
+    {
+        Storage::fake('local');
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+        $outsider = User::factory()->create();
+        $room = ChatRoom::findOrCreateDirect($sender->id, $recipient->id);
+
+        $samples = str_repeat(chr(128), 800);
+        $wave = 'RIFF'.pack('V', 36 + strlen($samples)).'WAVEfmt '
+            .pack('VvvVVvv', 16, 1, 1, 8000, 8000, 1, 8)
+            .'data'.pack('V', strlen($samples)).$samples;
+
+        $this->actingAs($sender);
+        $audio = $this->startUpload('Запись.wav', strlen($wave));
+        $this->sendPart($audio, 0, $wave)->assertOk();
+        $text = $this->startUpload('Документ.txt', 4);
+        $this->sendPart($text, 0, 'test')->assertOk();
+
+        $attachments = $this->postJson('/api/messages', [
+            'room_id' => $room->id,
+            'upload_ids' => [$audio, $text],
+        ])->assertCreated()
+            ->assertJsonPath('message.attachments.1.audio_url', null)
+            ->json('message.attachments');
+
+        $url = $attachments[0]['audio_url'];
+        $this->actingAs($recipient)->get($url)->assertOk()->assertHeader('Content-Type', 'audio/wav');
+        $this->get($url, ['Range' => 'bytes=0-43'])->assertStatus(206)
+            ->assertHeader('Content-Range', 'bytes 0-43/'.strlen($wave))
+            ->assertHeader('Content-Length', '44');
+        $this->get($attachments[0]['download_url'])->assertDownload();
+        $this->get(route('chat.files.audio', $attachments[1]['id']))->assertNotFound();
+        $this->getJson($url.'/neighbors')->assertOk()->assertExactJson(['previous' => null, 'next' => null]);
+
+        $this->actingAs($sender);
+        $secondAudio = $this->startUpload('Вторая запись.wav', strlen($wave));
+        $this->sendPart($secondAudio, 0, $wave)->assertOk();
+        $secondMessage = $this->postJson('/api/messages', [
+            'room_id' => $room->id,
+            'upload_ids' => [$secondAudio],
+        ])->assertCreated()->json('message');
+
+        $this->actingAs($recipient)->getJson($url.'/neighbors')->assertOk()
+            ->assertJsonPath('previous', null)
+            ->assertJsonPath('next.id', $secondMessage['attachments'][0]['id']);
+        $this->getJson($secondMessage['attachments'][0]['audio_url'].'/neighbors')->assertOk()
+            ->assertJsonPath('previous.id', $attachments[0]['id'])
+            ->assertJsonPath('next', null);
+
+        $this->actingAs($outsider)->get($url)->assertNotFound();
+        $this->getJson($url.'/neighbors')->assertNotFound();
+
+        $this->actingAs($sender)->deleteJson('/api/messages/'.$secondMessage['id'])->assertOk();
+        $this->actingAs($recipient)->getJson($url.'/neighbors')->assertOk()
+            ->assertExactJson(['previous' => null, 'next' => null]);
+    }
+
     private function startUpload(string $name, int $size): string
     {
         return $this->postJson('/api/chat/uploads', ['name' => $name, 'size' => $size])

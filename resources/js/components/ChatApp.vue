@@ -1,5 +1,7 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue';
+import { chatAudioKey, useChatAudio } from '../composables/useChatAudio';
+import ChatAudioHeader from './chat/audio/ChatAudioHeader.vue';
 import { useMediaQuery } from '../composables/useMediaQuery';
 import { useToast } from '../composables/useToast';
 import { useBrowserNotification } from '../composables/useBrowserNotification';
@@ -26,6 +28,8 @@ const MESSAGES_PAGE_SIZE = 40;
 const messages = ref([]);
 const rooms = ref([]);
 const activeRoomId = ref(null);
+const chatAudio = useChatAudio(activeRoomId, messages);
+provide(chatAudioKey, chatAudio);
 const roomPresenceUsers = ref({});
 const subscribedRoomIds = new Set();
 /** @type {Map<number, object>} */
@@ -53,6 +57,8 @@ const roomContextMenu = ref(null);
 const replyingTo = ref(null);
 const highlightedMessageId = ref(null);
 const lastReadMessageId = ref(null);
+const lastReadMessageIdByOthers = ref(0);
+const liveReadTimes = ref(new Map());
 const unreadSeparatorMessageId = ref(null);
 const sessionUnreadBaseline = ref(0);
 const seenUnreadMessageIds = ref(new Set());
@@ -539,6 +545,9 @@ async function fetchMessages(beforeId = null, roomId = activeRoomId.value, { con
 async function loadMessages(roomId = activeRoomId.value) {
     try {
         const data = await fetchMessages(null, roomId, { context: 'unread' });
+        if (roomId !== activeRoomId.value) return;
+
+        updateReadReceipts(data.last_read_message_id_by_others);
         messages.value = data.messages.map(mapMessage);
         hasMoreOlder.value = data.has_more;
         lastReadMessageId.value = data.last_read_message_id ?? null;
@@ -597,6 +606,7 @@ async function markReadUpTo(messageId, { skipObserverSetup = false } = {}) {
         return;
     }
 
+    const roomId = activeRoomId.value;
     const id = Number(messageId);
     const currentLastRead = lastReadMessageId.value ?? 0;
 
@@ -605,7 +615,7 @@ async function markReadUpTo(messageId, { skipObserverSetup = false } = {}) {
     }
 
     try {
-        const response = await fetch(`/api/chat-rooms/${activeRoomId.value}/read`, {
+        const response = await fetch(`/api/chat-rooms/${roomId}/read`, {
             method: 'POST',
             headers: {
                 Accept: 'application/json',
@@ -621,7 +631,10 @@ async function markReadUpTo(messageId, { skipObserverSetup = false } = {}) {
         }
 
         const data = await response.json();
-        lastReadMessageId.value = data.last_read_message_id ?? id;
+        const confirmedReadId = data.last_read_message_id ?? id;
+        if (roomId !== activeRoomId.value || confirmedReadId < (lastReadMessageId.value ?? 0)) return;
+
+        lastReadMessageId.value = confirmedReadId;
         sessionUnreadBaseline.value = data.unread_count ?? 0;
         filterSeenAfterLastRead();
         updateDisplayUnreadCount();
@@ -841,6 +854,8 @@ function handleMessageSent(payload) {
 }
 
 function handleMessageDeleted(payload) {
+    if (Number(chatAudio.track.value?.message_id) === Number(payload.id)) chatAudio.close();
+
     if (Number(payload.chat_room_id) === activeRoomId.value) {
         removeMessage(payload.id);
     }
@@ -1041,6 +1056,20 @@ function leaveUserChannel() {
     window.Echo.leave(`chat.user.${currentUserId.value}`);
 }
 
+function updateReadReceipts(messageId) {
+    lastReadMessageIdByOthers.value = Math.max(lastReadMessageIdByOthers.value, Number(messageId ?? 0));
+}
+
+function handleMessagesRead(payload) {
+    if (Number(payload.chat_room_id) === Number(activeRoomId.value)
+        && Number(payload.user_id) !== Number(currentUserId.value)) {
+        updateReadReceipts(payload.last_read_message_id);
+        for (const id of payload.first_read_ids ?? []) {
+            liveReadTimes.value.set(Number(id), payload.read_at);
+        }
+    }
+}
+
 function subscribeRoomPresence(roomId) {
     if (!roomId || subscribedRoomIds.has(roomId)) {
         return;
@@ -1060,6 +1089,7 @@ function subscribeRoomPresence(roomId) {
         })
         .listen('.MessageSent', handleMessageSent)
         .listen('.MessageDeleted', handleMessageDeleted)
+        .listen('.MessagesRead', handleMessagesRead)
         .listen('.ProfileUpdated', handleProfileUpdated)
         .listen('.GroupSettingsUpdated', applyGroupSettings)
         .listen('.MessageLinkPreviewReady', handleMessageLinkPreviewReady)
@@ -1097,6 +1127,8 @@ function closeActiveRoom() {
     hasMoreOlder.value = true;
     initialLoadDone.value = true;
     lastReadMessageId.value = null;
+    lastReadMessageIdByOthers.value = 0;
+    liveReadTimes.value.clear();
     unreadSeparatorMessageId.value = null;
     resetUnreadSession(0);
     error.value = '';
@@ -1150,6 +1182,8 @@ async function openRoom(roomId, { updateUrl = false, replaceUrl = false } = {}) 
         hasMoreOlder.value = true;
         initialLoadDone.value = false;
         lastReadMessageId.value = null;
+        lastReadMessageIdByOthers.value = 0;
+        liveReadTimes.value.clear();
         unreadSeparatorMessageId.value = null;
         resetUnreadSession(0);
         error.value = '';
@@ -1362,7 +1396,11 @@ async function loadOlderMessages() {
     const distanceFromBottom = container.scrollHeight - container.scrollTop;
 
     try {
-        const data = await fetchMessages(messages.value[0].id);
+        const roomId = activeRoomId.value;
+        const data = await fetchMessages(messages.value[0].id, roomId);
+        if (roomId !== activeRoomId.value) return;
+
+        updateReadReceipts(data.last_read_message_id_by_others);
 
         const existingIds = new Set(messages.value.map((item) => item.id));
         const olderMessages = data.messages
@@ -1791,6 +1829,8 @@ function hideAllContextMenus() {
 }
 
 function removeMessage(messageId) {
+    if (Number(chatAudio.track.value?.message_id) === Number(messageId)) chatAudio.close();
+
     messages.value = messages.value.filter((item) => item.id !== messageId);
 
     if (viewerOpen.value) {
@@ -2054,7 +2094,9 @@ onUnmounted(() => {
             @show-room-context-menu="showRoomContextMenu"
             @accept-incoming-call="acceptIncomingCall"
             @dismiss-incoming-call="dismissIncomingCall"
-        />
+        >
+            <ChatAudioHeader v-if="isMobile && !mobileChatOpen" />
+        </ChatSidebar>
 
         <main
             v-show="!isMobile || mobileChatOpen"
@@ -2151,6 +2193,8 @@ onUnmounted(() => {
                 </button>
             </header>
 
+            <ChatAudioHeader v-if="!isMobile || mobileChatOpen" />
+
             <div
                 v-if="!isChatOpen"
                 class="flex flex-1 items-center justify-center px-4 text-center text-gray-500 dark:text-gray-400"
@@ -2170,6 +2214,8 @@ onUnmounted(() => {
                     <ChatMessageList
                         ref="messageListRef"
                         :messages="messages"
+                        :last-read-message-id-by-others="lastReadMessageIdByOthers"
+                        :live-read-times="liveReadTimes"
                         :show-avatars="activeRoom?.type !== 'direct'"
                         :loading-older="loadingOlder"
                         :loading="!initialLoadDone"

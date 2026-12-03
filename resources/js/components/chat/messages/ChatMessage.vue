@@ -1,17 +1,20 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { formatDateTime, formatTime, isSystemMessage, isCallMessage, parseCallMessage, parseRegistrationMessage } from '../../../utils/chatFormat';
+import { formatDateTime, isSystemMessage, isCallMessage, parseCallMessage, parseRegistrationMessage } from '../../../utils/chatFormat';
 import ChatMessageReplyQuote from './ChatMessageReplyQuote.vue';
 import ChatUserAvatar from '../shared/ChatUserAvatar.vue';
 import ChatLinkifiedText from '../shared/ChatLinkifiedText.vue';
 import ChatLinkPreview from './ChatLinkPreview.vue';
 import ChatMessageAttachments from './ChatMessageAttachments.vue';
+import ChatMessageTimestamp from './ChatMessageTimestamp.vue';
 
 const props = defineProps({
     message: {
         type: Object,
         required: true,
     },
+    readAt: { type: String, default: null },
+    readByOthers: { type: Boolean, default: false },
     showAvatars: { type: Boolean, default: true },
     highlighted: {
         type: Boolean,
@@ -133,11 +136,9 @@ function handleStartDirectToRegUser() {
                 class="whitespace-pre-wrap break-words"
             >
                 <ChatLinkifiedText :text="message.body" />
-                <time v-if="!message.link_preview" :datetime="message.created_at"
-                    class="ml-2 inline-block align-baseline text-[11px] leading-none whitespace-nowrap text-slate-500 tabular-nums dark:text-slate-400">
-                    {{ formatTime(message.created_at) }}
-                </time>
             </p>
+            <ChatMessageTimestamp v-if="message.body && !regUser && !message.link_preview"
+                :created-at="message.created_at" />
 
             <p
                 v-if="message.body && regUser"
@@ -241,15 +242,8 @@ function handleStartDirectToRegUser() {
                     </p>
                 </div>
 
-                <!-- Timestamp -->
-                <p
-                    class="ml-auto shrink-0 self-start pt-0.5 text-xs"
-                    :class="message.is_mine
-                        ? 'text-blue-500 dark:text-blue-300'
-                        : 'text-gray-400 dark:text-gray-500'"
-                >
-                    {{ formatTime(message.created_at) }}
-                </p>
+                <ChatMessageTimestamp class="ml-auto shrink-0 self-end"
+                    :created-at="message.created_at" :read-by-others="readByOthers" :read-at="readAt" />
             </div>
         </div>
 
@@ -338,20 +332,11 @@ function handleStartDirectToRegUser() {
 
                 <p v-if="message.body" class="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm">
                     <ChatLinkifiedText :text="message.body" />
-                    <time v-if="!message.link_preview && !message.attachments?.length"
-                        :datetime="message.created_at"
-                        class="ml-2 inline-block whitespace-nowrap text-[11px] leading-none tabular-nums text-slate-500 dark:text-slate-400">
-                        {{ formatTime(message.created_at) }}
-                    </time>
                 </p>
 
                 <ChatLinkPreview v-if="message.link_preview" :preview="message.link_preview" :is-mine="message.is_mine" />
 
-                <time v-if="!message.body || message.link_preview || message.attachments?.length"
-                    :datetime="message.created_at"
-                    class="mt-1 block text-right text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                    {{ formatTime(message.created_at) }}
-                </time>
+                <ChatMessageTimestamp :created-at="message.created_at" :read-by-others="readByOthers" :read-at="readAt" />
             </div>
         </div>
     </div>

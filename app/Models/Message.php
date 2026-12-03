@@ -29,6 +29,7 @@ class Message extends Model
     {
         return [
             'created_at' => 'datetime',
+            'first_read_at' => 'datetime',
         ];
     }
 

@@ -337,6 +337,8 @@ onUnmounted(() => {
 
 <template>
     <aside class="flex h-full w-full shrink-0 flex-col bg-white dark:bg-gray-900 md:w-72 md:rounded-2xl md:shadow-sm lg:w-80 2xl:w-92">
+        <slot />
+
         <!-- Incoming call notification banner -->
         <div
             v-if="incomingCall"

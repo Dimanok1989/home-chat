@@ -47,6 +47,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/chat/uploads/{upload}', [ChatUploadController::class, 'append'])->whereUuid('upload');
     Route::get('/api/chat/files/{attachment}/download', [ChatAttachmentController::class, 'download'])
         ->name('chat.files.download');
+    Route::get('/api/chat/files/{attachment}/audio', [ChatAttachmentController::class, 'audio'])
+        ->name('chat.files.audio');
+    Route::get('/api/chat/files/{attachment}/audio/neighbors', [ChatAttachmentController::class, 'audioNeighbors']);
     Route::get('/api/chat/files/{attachment}/{token}', [ChatAttachmentController::class, 'show'])
         ->name('chat.files.show');
     Route::get('/api/chat/link-previews/{linkPreview}/image/{token}', [LinkPreviewImageController::class, 'show'])
