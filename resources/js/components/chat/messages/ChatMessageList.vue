@@ -55,7 +55,7 @@ defineExpose({
     >
         <p
             v-if="props.messages.length === 0 && !props.loading"
-            class="text-center text-sm text-gray-500 dark:text-gray-400"
+            class="text-center text-sm text-dim dark:text-soft-sage"
         >
             Сообщений пока нет. Напишите первым!
         </p>

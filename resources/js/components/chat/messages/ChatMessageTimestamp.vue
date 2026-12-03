@@ -11,9 +11,9 @@ const readLabel = computed(() => props.readAt ? `Прочитано ${formatDate
 </script>
 
 <template>
-    <div class="mt-1 flex items-center justify-end gap-1 whitespace-nowrap text-[11px] leading-none tabular-nums text-slate-500 dark:text-slate-400">
+    <div class="mt-1 flex items-center justify-end gap-1 whitespace-nowrap text-[11px] leading-none tabular-nums text-dim dark:text-soft-sage">
         <time :datetime="createdAt">{{ formatTime(createdAt) }}</time>
-        <span v-if="readByOthers" class="inline-flex text-teal-700 dark:text-teal-300" :title="readLabel">
+        <span v-if="readByOthers" class="inline-flex text-primary dark:text-pale" :title="readLabel">
             <span class="sr-only">{{ readLabel }}</span>
             <svg aria-hidden="true" class="size-3.5" viewBox="0 0 16 16" fill="none"
                 stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

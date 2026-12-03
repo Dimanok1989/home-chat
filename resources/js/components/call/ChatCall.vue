@@ -839,10 +839,7 @@ onUnmounted(() => endCall('ended', false, true));
 <template>
     <section
         aria-label="Звонок"
-        class="relative isolate flex h-full flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 text-slate-100"
-        :class="isVideoCall && isCallActive
-            ? 'bg-[radial-gradient(ellipse_at_top,#19344a,transparent_70%)]'
-            : 'bg-[radial-gradient(ellipse_at_top,#154b49,transparent_68%)]'"
+        class="relative isolate flex h-full flex-col items-center justify-center overflow-hidden bg-ink px-4 text-canvas"
     >
         <video
             v-if="isVideoCall && remoteStream && isCallActive"
@@ -857,20 +854,20 @@ onUnmounted(() => endCall('ended', false, true));
         <div
             class="z-10 flex max-w-full items-center gap-3 text-center"
             :class="isVideoCall && isCallActive && isPeerCameraOn
-                ? 'absolute top-4 rounded-2xl bg-slate-950/85 px-4 py-2 shadow-lg backdrop-blur-md'
+                ? 'absolute top-4 rounded-2xl bg-ink/85 px-4 py-2 shadow-lg backdrop-blur-md'
                 : 'mb-7 flex-col px-2'"
         >
             <div
                 v-if="!isVideoCall || !isCallActive || !isPeerCameraOn"
-                class="mb-2 flex size-24 items-center justify-center overflow-hidden rounded-full bg-teal-700 text-4xl font-semibold text-white ring-4 ring-teal-200/20"
+                class="mb-2 flex size-24 items-center justify-center overflow-hidden rounded-full bg-primary text-4xl font-semibold text-card ring-4 ring-line/20"
             >
                 <img v-if="peerUser?.avatar_url" :src="peerUser.avatar_url" alt="" class="h-full w-full object-cover" />
                 <span v-else>{{ peerInitial }}</span>
             </div>
             <div class="min-w-0">
                 <h2 class="truncate text-xl font-semibold">{{ peerName }}</h2>
-                <p class="mt-1 text-sm tabular-nums text-slate-200" role="status">{{ statusText }}</p>
-                <p v-if="isVideoCall && isConnected && !isReconnecting && !isPeerCameraOn" class="mt-1 text-xs text-slate-300">
+                <p class="mt-1 text-sm tabular-nums text-pale" role="status">{{ statusText }}</p>
+                <p v-if="isVideoCall && isConnected && !isReconnecting && !isPeerCameraOn" class="mt-1 text-xs text-pale">
                     {{ peerVideoEnabled ? 'Видео собеседника недоступно' : 'Камера собеседника выключена' }}
                 </p>
             </div>
@@ -884,7 +881,7 @@ onUnmounted(() => endCall('ended', false, true));
                     <div class="flex flex-col items-center gap-3">
                         <button
                             type="button"
-                            class="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition hover:bg-emerald-600 hover:scale-105 active:scale-95"
+                            class="flex h-20 w-20 items-center justify-center rounded-full bg-sage text-card shadow-lg transition hover:bg-primary hover:scale-105 active:scale-95"
                             aria-label="Начать звонок"
                             @click="startCall()"
                         >
@@ -901,7 +898,7 @@ onUnmounted(() => endCall('ended', false, true));
                                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                             </svg>
                         </button>
-                        <span class="text-sm font-medium text-emerald-300">
+                        <span class="text-sm font-medium text-pale">
                             Аудиозвонок
                         </span>
                     </div>
@@ -910,7 +907,7 @@ onUnmounted(() => endCall('ended', false, true));
                     <div class="flex flex-col items-center gap-3">
                         <button
                             type="button"
-                            class="flex h-20 w-20 items-center justify-center rounded-full bg-blue-500 text-white shadow-lg transition hover:bg-blue-600 hover:scale-105 active:scale-95"
+                            class="flex h-20 w-20 items-center justify-center rounded-full bg-sage text-card shadow-lg transition hover:bg-primary hover:scale-105 active:scale-95"
                             aria-label="Начать видео звонок"
                             @click="startCall(true)"
                         >
@@ -928,21 +925,21 @@ onUnmounted(() => endCall('ended', false, true));
                                 <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
                             </svg>
                         </button>
-                        <span class="text-sm font-medium text-blue-300">
+                        <span class="text-sm font-medium text-pale">
                             Видеозвонок
                         </span>
                     </div>
                 </div>
             </template>
             <template v-else>
-                <p class="text-center text-lg font-medium text-slate-300">
+                <p class="text-center text-lg font-medium text-pale">
                     Пользователь не в сети
                 </p>
             </template>
 
             <button
                 type="button"
-                class="mt-2 rounded-lg bg-white px-6 py-2 text-sm font-medium text-gray-700 shadow transition hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                class="mt-2 rounded-lg bg-card px-6 py-2 text-sm font-medium text-ink shadow transition hover:bg-pale dark:bg-primary dark:text-pale dark:hover:bg-ink"
                 @click="goBack"
             >
                 Отмена
@@ -952,7 +949,7 @@ onUnmounted(() => endCall('ended', false, true));
         <!-- Local video (picture-in-picture, bottom-right corner) -->
         <div
             v-if="isVideoCall && localStream?.getVideoTracks().length && !cameraUnavailable && isCallActive"
-            class="absolute bottom-28 right-4 z-10 h-28 w-20 overflow-hidden rounded-2xl border border-white/30 bg-slate-900 shadow-xl sm:h-40 sm:w-32"
+            class="absolute bottom-28 right-4 z-10 h-28 w-20 overflow-hidden rounded-2xl border border-white/30 bg-ink shadow-xl sm:h-40 sm:w-32"
         >
             <video
                 autoplay
@@ -964,11 +961,11 @@ onUnmounted(() => endCall('ended', false, true));
             ></video>
             <div
                 v-if="!isCameraOn"
-                class="flex h-full w-full items-center justify-center bg-gray-800"
+                class="flex h-full w-full items-center justify-center bg-ink"
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    class="h-8 w-8 text-gray-400"
+                    class="h-8 w-8 text-dim"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -985,10 +982,10 @@ onUnmounted(() => endCall('ended', false, true));
         </div>
 
         <div v-if="isCallActive && (cameraUnavailable || (audioBlocked && isSpeakerOn))"
-            class="z-20 mx-4 flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl bg-slate-900/90 px-3 py-2 text-center text-sm text-slate-100">
+            class="z-20 mx-4 flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl bg-ink/90 px-3 py-2 text-center text-sm text-canvas">
             <span v-if="cameraUnavailable" role="status">Камера недоступна. Микрофон подключён.</span>
             <button v-if="audioBlocked && isSpeakerOn" type="button"
-                class="rounded-lg bg-teal-700 px-3 py-1.5 font-semibold hover:bg-teal-600"
+                class="rounded-lg bg-primary px-3 py-1.5 font-semibold hover:bg-primary"
                 @click="playRemoteAudio">
                 Воспроизвести звук
             </button>
@@ -997,15 +994,15 @@ onUnmounted(() => endCall('ended', false, true));
         <!-- Call controls -->
         <div
             v-if="!isPreCall && !isEnded"
-            class="absolute bottom-4 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-3xl border border-white/10 bg-slate-900/90 p-2 shadow-xl backdrop-blur-md sm:gap-4 sm:p-3"
+            class="absolute bottom-4 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-3xl border border-white/10 bg-ink/90 p-2 shadow-xl backdrop-blur-md sm:gap-4 sm:p-3"
         >
             <!-- Mute button -->
             <button
                 type="button"
-                class="flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 disabled:opacity-50 sm:size-14"
+                class="flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-sage disabled:opacity-50 sm:size-14"
                 :class="isMuted
-                    ? 'bg-red-500 text-white shadow-lg hover:bg-red-600'
-                    : 'bg-white text-gray-600 shadow hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'"
+                    ? 'bg-primary text-card shadow-lg hover:bg-primary'
+                    : 'bg-card text-ink shadow hover:bg-pale dark:bg-primary dark:text-pale dark:hover:bg-ink'"
                 aria-label="Микрофон"
                 :aria-pressed="!isMuted"
                 :title="isMuted ? 'Включить микрофон' : 'Выключить микрофон'"
@@ -1050,10 +1047,10 @@ onUnmounted(() => endCall('ended', false, true));
             <button
                 v-if="isVideoCall"
                 type="button"
-                class="flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 disabled:opacity-50 sm:size-14"
+                class="flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-sage disabled:opacity-50 sm:size-14"
                 :class="isCameraOn
-                    ? 'bg-white text-gray-600 shadow hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'
-                    : 'bg-red-500 text-white shadow-lg hover:bg-red-600'"
+                    ? 'bg-card text-ink shadow hover:bg-pale dark:bg-primary dark:text-pale dark:hover:bg-ink'
+                    : 'bg-primary text-card shadow-lg hover:bg-primary'"
                 aria-label="Камера"
                 :aria-pressed="isCameraOn"
                 :disabled="cameraUnavailable"
@@ -1095,7 +1092,7 @@ onUnmounted(() => endCall('ended', false, true));
             <!-- End / Reject call button -->
             <button
                 type="button"
-                class="flex h-16 w-16 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition hover:bg-red-600"
+                class="flex h-16 w-16 items-center justify-center rounded-full bg-red-500 text-white shadow-lg transition hover:bg-red-600 active:bg-red-700 focus-visible:outline-white"
                 :class="isIncoming ? 'animate-pulse' : ''"
                 :aria-label="isIncoming ? 'Отклонить звонок' : 'Завершить звонок'"
                 @click="isIncoming ? rejectCall() : endCall()"
@@ -1118,7 +1115,7 @@ onUnmounted(() => endCall('ended', false, true));
             <button
                 v-if="isIncoming"
                 type="button"
-                class="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg transition hover:bg-emerald-600 animate-pulse"
+                class="flex h-16 w-16 items-center justify-center rounded-full bg-sage text-card shadow-lg transition hover:bg-primary animate-pulse"
                 aria-label="Принять звонок"
                 @click="acceptCall"
             >
@@ -1139,10 +1136,10 @@ onUnmounted(() => endCall('ended', false, true));
             <!-- Speaker button -->
             <button
                 type="button"
-                class="flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 disabled:opacity-50 sm:size-14"
+                class="flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-sage disabled:opacity-50 sm:size-14"
                 :class="!isSpeakerOn
-                    ? 'bg-red-500 text-white shadow-lg hover:bg-red-600'
-                    : 'bg-white text-gray-600 shadow hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'"
+                    ? 'bg-primary text-card shadow-lg hover:bg-primary'
+                    : 'bg-card text-ink shadow hover:bg-pale dark:bg-primary dark:text-pale dark:hover:bg-ink'"
                 aria-label="Звук собеседника"
                 :aria-pressed="isSpeakerOn"
                 :title="isSpeakerOn ? 'Выключить звук' : 'Включить звук'"
@@ -1185,7 +1182,7 @@ onUnmounted(() => endCall('ended', false, true));
         <button
             v-if="isEnded"
             type="button"
-            class="mt-8 rounded-lg bg-white px-6 py-2 text-sm font-medium text-gray-700 shadow transition hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+            class="mt-8 rounded-lg bg-card px-6 py-2 text-sm font-medium text-ink shadow transition hover:bg-pale dark:bg-primary dark:text-pale dark:hover:bg-ink"
             @click="goBack"
         >
             Вернуться в чат

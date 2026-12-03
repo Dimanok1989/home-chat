@@ -38,20 +38,20 @@ function handleKeydown(event) {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4"
         @click.self="!loading && emit('close')"
     >
         <div
-            class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl dark:bg-gray-800"
+            class="w-full max-w-md rounded-2xl bg-card p-5 shadow-xl dark:bg-ink"
             role="dialog"
             aria-modal="true"
             @keydown="handleKeydown"
         >
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            <h3 class="text-lg font-semibold text-ink dark:text-canvas">
                 {{ title }}
             </h3>
 
-            <p class="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+            <p class="mt-3 text-sm leading-relaxed text-ink dark:text-pale">
                 {{ message }}
             </p>
 
@@ -59,7 +59,7 @@ function handleKeydown(event) {
                 <button
                     type="button"
                     :disabled="loading"
-                    class="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-sage dark:text-pale dark:hover:bg-ink"
                     @click="emit('close')"
                 >
                     {{ cancelLabel }}
@@ -67,7 +67,7 @@ function handleKeydown(event) {
                 <button
                     type="button"
                     :disabled="loading"
-                    class="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:bg-red-300 dark:disabled:bg-red-900"
+                    class="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors enabled:hover:bg-red-700 enabled:active:bg-red-800 disabled:bg-red-300 dark:disabled:bg-red-900"
                     @click="emit('confirm')"
                 >
                     {{ loading ? 'Удаление...' : confirmLabel }}

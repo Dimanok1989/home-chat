@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\ChatAttachmentController;
+use App\Http\Controllers\ChatPresenceController;
 use App\Http\Controllers\ChatRoomController;
 use App\Http\Controllers\ChatUploadController;
 use App\Http\Controllers\LinkPreviewImageController;
@@ -27,6 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::view('/chat', 'chat');
     Route::view('/chat/{room}', 'chat')->where('room', '[0-9]+');
     Route::view('/call', 'chat');
+    Route::post('/api/chat/presence', ChatPresenceController::class);
     Route::get('/api/chat-rooms', [ChatRoomController::class, 'index']);
     Route::post('/api/chat-rooms/direct', [ChatRoomController::class, 'storeDirect']);
     Route::post('/api/chat-rooms/group', [ChatRoomController::class, 'storeGroup']);

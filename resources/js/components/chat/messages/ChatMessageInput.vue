@@ -87,7 +87,7 @@ defineExpose({
         class="m-0 px-1 pt-1 md:px-0.5 md:py-3"
         :class="pinned ? 'pb-[max(0.25rem,env(safe-area-inset-bottom))]' : 'pb-1'"
     >
-        <p v-if="error" class="mb-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+        <p v-if="error" class="mb-2 text-sm text-primary dark:text-soft-sage">{{ error }}</p>
 
         <ChatReplyPreviewBar
             v-if="replyingTo"
@@ -104,10 +104,10 @@ defineExpose({
                 @change="handleFileSelect"
             />
 
-            <div class="flex min-h-[50px] w-full items-end rounded-full border border-slate-200 bg-white px-1 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="flex min-h-[50px] w-full items-end rounded-2xl border border-line bg-card px-3 shadow-sm transition-colors focus-within:border-sage dark:border-primary dark:bg-ink dark:focus-within:border-soft-sage">
                 <button
                     type="button"
-                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 cursor-pointer"
+                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-dim transition hover:bg-pale hover:text-ink dark:text-soft-sage dark:hover:bg-ink dark:hover:text-pale cursor-pointer"
                     title="Прикрепить файлы"
                     :disabled="sending"
                     @click="handleAttachClick"
@@ -123,7 +123,7 @@ defineExpose({
                     rows="1"
                     maxlength="1000"
                     placeholder="Введите сообщение..."
-                    class="min-h-[48px] w-full resize-none self-stretch border-0 bg-transparent py-3.5 text-sm leading-5 outline-none placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                    class="min-h-[48px] min-w-0 w-full resize-none self-stretch border-0 bg-transparent py-3.5 text-sm leading-5 outline-none placeholder:text-dim dark:placeholder:text-dim"
                     @input="handleInput"
                     @keydown="handleKeydown"
                 />
@@ -131,7 +131,8 @@ defineExpose({
                 <button
                     type="submit"
                     :disabled="sending || !modelValue.trim()"
-                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white transition hover:bg-teal-800 cursor-pointer disabled:cursor-not-allowed disabled:bg-teal-700 disabled:opacity-50"
+                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl primary-button send-button cursor-pointer disabled:cursor-not-allowed"
+                    aria-label="Отправить"
                     title="Отправить"
                 >
                     <svg

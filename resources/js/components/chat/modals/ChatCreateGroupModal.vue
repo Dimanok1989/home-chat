@@ -126,24 +126,24 @@ function handleKeydown(event) {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4"
         @click.self="!creating && emit('close')"
     >
         <div
-            class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-800"
+            class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-card shadow-xl dark:bg-ink"
             role="dialog"
             aria-modal="true"
             @keydown="handleKeydown"
         >
-            <div class="border-b border-gray-200 p-5 dark:border-gray-700">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            <div class="border-b border-line p-5 dark:border-primary">
+                <h3 class="text-lg font-semibold text-ink dark:text-canvas">
                     Новая группа
                 </h3>
             </div>
 
             <div class="flex-1 space-y-4 overflow-y-auto p-5">
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <label class="mb-1 block text-sm font-medium text-ink dark:text-pale">
                         Название группы
                     </label>
                     <input
@@ -151,12 +151,12 @@ function handleKeydown(event) {
                         type="text"
                         maxlength="100"
                         placeholder="Например, Команда проекта"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                        class="w-full rounded-lg border border-soft-sage bg-card px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-sage dark:bg-ink dark:text-canvas"
                     />
                 </div>
 
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <label class="mb-1 block text-sm font-medium text-ink dark:text-pale">
                         Участники
                     </label>
 
@@ -164,7 +164,7 @@ function handleKeydown(event) {
                         <span
                             v-for="user in selectedUsers"
                             :key="user.id"
-                            class="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-1 text-xs text-blue-800 dark:bg-blue-900/50 dark:text-blue-200"
+                            class="inline-flex items-center gap-1 rounded-full bg-pale px-2 py-1 text-xs text-primary dark:bg-ink/50 dark:text-pale"
                         >
                             {{ user.name }}
                             <button
@@ -182,21 +182,21 @@ function handleKeydown(event) {
                         v-model="searchQuery"
                         type="search"
                         placeholder="Поиск пользователей"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                        class="w-full rounded-lg border border-soft-sage bg-card px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-sage dark:bg-ink dark:text-canvas"
                     />
 
-                    <p v-if="searching" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                    <p v-if="searching" class="mt-2 text-sm text-dim dark:text-soft-sage">
                         Поиск...
                     </p>
 
-                    <ul v-else-if="searchResults.length > 0" class="mt-2 max-h-40 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700">
+                    <ul v-else-if="searchResults.length > 0" class="mt-2 max-h-40 overflow-y-auto rounded-lg border border-line dark:border-primary">
                         <li
                             v-for="user in searchResults"
                             :key="user.id"
                         >
                             <button
                                 type="button"
-                                class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-700"
+                                class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-canvas dark:hover:bg-ink"
                                 :disabled="creating"
                                 @click="toggleUser(user)"
                             >
@@ -211,7 +211,7 @@ function handleKeydown(event) {
                                 </span>
                                 <span
                                     class="text-xs font-semibold"
-                                    :class="isSelected(user.id) ? 'text-blue-600' : 'text-gray-400'"
+                                    :class="isSelected(user.id) ? 'text-primary' : 'text-dim'"
                                 >
                                     {{ isSelected(user.id) ? 'Выбран' : 'Добавить' }}
                                 </span>
@@ -220,16 +220,16 @@ function handleKeydown(event) {
                     </ul>
                 </div>
 
-                <p v-if="error" class="text-sm text-red-600 dark:text-red-400">
+                <p v-if="error" class="text-sm text-primary dark:text-soft-sage">
                     {{ error }}
                 </p>
             </div>
 
-            <div class="flex justify-end gap-3 border-t border-gray-200 p-5 dark:border-gray-700">
+            <div class="flex justify-end gap-3 border-t border-line p-5 dark:border-primary">
                 <button
                     type="button"
                     :disabled="creating"
-                    class="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-sage dark:text-pale dark:hover:bg-ink"
                     @click="emit('close')"
                 >
                     Отмена
@@ -237,7 +237,7 @@ function handleKeydown(event) {
                 <button
                     type="button"
                     :disabled="creating || !groupName.trim() || selectedUsers.length === 0"
-                    class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:bg-blue-300 dark:disabled:bg-blue-900"
+                    class="rounded-xl primary-button px-4 py-2 text-sm font-medium"
                     @click="handleSubmit"
                 >
                     {{ creating ? 'Создание...' : 'Создать' }}

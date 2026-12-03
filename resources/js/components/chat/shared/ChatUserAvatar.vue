@@ -52,7 +52,7 @@ const displayInitial = computed(() => {
 <template>
     <span class="relative inline-flex shrink-0">
         <span
-            class="flex items-center justify-center overflow-hidden rounded-full bg-blue-100 font-semibold text-blue-700 dark:bg-blue-900/50 dark:text-blue-200"
+            class="flex items-center justify-center overflow-hidden rounded-full bg-pale font-semibold text-primary dark:bg-ink/50 dark:text-pale"
             :class="sizeClasses[size]"
         >
             <img

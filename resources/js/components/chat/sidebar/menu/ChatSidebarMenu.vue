@@ -80,7 +80,7 @@ onUnmounted(() => {
     <div ref="menuRef" class="relative shrink-0">
         <button
             type="button"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-900"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition hover:bg-pale dark:text-pale dark:hover:bg-ink"
             aria-label="Меню"
             aria-haspopup="true"
             :aria-expanded="menuOpen"
@@ -104,7 +104,7 @@ onUnmounted(() => {
 
         <div
             v-if="menuOpen"
-            class="absolute left-0 z-20 mt-1 w-48 py-1 rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-gray-800 dark:bg-gray-900"
+            class="absolute left-0 z-20 mt-1 w-48 py-1 rounded-2xl border border-line bg-card shadow-xl dark:border-primary dark:bg-ink"
         >
             <ChatSidebarMenuProfileItem
                 :avatar-url="avatarUrl"
@@ -112,7 +112,7 @@ onUnmounted(() => {
                 :initial="avatarInitial"
                 @click="handleOpenProfile"
             />
-            <hr class="my-1 border-t border-gray-100 dark:border-gray-800"/>
+            <hr class="my-1 border-t border-line dark:border-primary"/>
             <ChatSidebarMenuLogoutItem @click="handleLogoutClick" />
         </div>
 

@@ -16,7 +16,7 @@ const sizeClasses = {
 
 <template>
     <div
-        class="animate-spin rounded-full border-emerald-500 border-t-transparent dark:border-emerald-400"
+        class="animate-spin rounded-full border-sage border-t-transparent dark:border-soft-sage"
         :class="sizeClasses[size]"
         role="status"
         aria-label="Загрузка"

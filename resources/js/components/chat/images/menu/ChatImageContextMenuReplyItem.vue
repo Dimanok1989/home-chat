@@ -7,7 +7,7 @@ defineEmits(['click']);
 <template>
     <ChatSidebarMenuRow @click="$emit('click')">
         <template #icon>
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center text-gray-600 dark:text-gray-300">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center text-ink dark:text-pale">
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
                     class="h-4 w-4"

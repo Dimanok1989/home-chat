@@ -31,7 +31,8 @@ const activeRoomId = ref(null);
 const chatAudio = useChatAudio(activeRoomId, messages);
 provide(chatAudioKey, chatAudio);
 const roomPresenceUsers = ref({});
-const subscribedRoomIds = new Set();
+const roomChannels = new Map();
+const pendingRoomLeaves = new Map();
 /** @type {Map<number, object>} */
 const pendingLinkPreviews = new Map();
 const newMessage = ref('');
@@ -169,6 +170,67 @@ const activeRoom = computed(() => {
     return null;
 });
 
+const activePeerId = computed(() => activeRoom.value?.type === 'direct' ? activeRoom.value.peer?.id : null);
+const peerPresence = ref(null);
+const peerDisconnectedAt = ref({});
+const activePeerOnline = computed(() => activeRoomId.value
+    ? Boolean(roomOnline.value[activeRoomId.value])
+    : Boolean(peerPresence.value?.online));
+const lastSeenFormat = new Intl.DateTimeFormat('ru-RU', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+});
+const peerStatus = computed(() => {
+    if (activePeerOnline.value) return 'В сети';
+    const savedLastSeen = Date.parse(peerPresence.value?.last_seen_at) || 0;
+    const disconnectedAt = peerDisconnectedAt.value[activePeerId.value] ?? 0;
+    const lastSeen = Math.max(savedLastSeen, disconnectedAt);
+    return lastSeen ? `Последний визит · ${lastSeenFormat.format(lastSeen)}` : '';
+});
+
+watch(activePeerId, (peerId, _, onCleanup) => {
+    peerPresence.value = null;
+    let request;
+
+    async function refreshPresence() {
+        request?.abort();
+        request = new AbortController();
+        const { signal } = request;
+
+        try {
+            const response = await fetch('/api/chat/presence', {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ peer_id: peerId }),
+                signal,
+            });
+
+            if (!response.ok) return;
+            const presence = await response.json();
+            if (!signal.aborted) peerPresence.value = presence;
+        } catch (error) {
+            if (!signal.aborted) console.error('Ошибка обновления статуса пользователя', error);
+        }
+    }
+
+    function refreshWhenVisible() {
+        if (!document.hidden) refreshPresence();
+    }
+
+    refreshPresence();
+    const timer = window.setInterval(refreshPresence, 20_000);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    onCleanup(() => {
+        window.clearInterval(timer);
+        document.removeEventListener('visibilitychange', refreshWhenVisible);
+        request?.abort();
+    });
+}, { immediate: true });
+
 const showGroupDetails = ref(false);
 const groupDetailsToggle = ref(null);
 
@@ -192,7 +254,61 @@ const composeTarget = computed(() => activeRoomId.value
     ? `room:${activeRoomId.value}`
     : `user:${pendingDirectUser.value?.id ?? ''}`);
 
-watch(composeTarget, closeSendModal);
+const peerTyping = ref(false);
+let peerTypingTimer;
+let typingChannel;
+let typingTimer;
+let lastTypingSignalAt = 0;
+
+function clearPeerTyping() {
+    window.clearTimeout(peerTypingTimer);
+    peerTyping.value = false;
+}
+
+function stopTyping() {
+    window.clearTimeout(typingTimer);
+    typingChannel?.whisper('typing', { userId: currentUserId.value, typing: false });
+    typingChannel = null;
+    lastTypingSignalAt = 0;
+}
+
+function updateMessageDraft(value) {
+    newMessage.value = value;
+    if (!value.trim()) {
+        stopTyping();
+        return;
+    }
+
+    const channel = activePeerId.value && roomChannels.get(activeRoomId.value);
+    if (!channel) return;
+
+    const now = Date.now();
+    if (channel !== typingChannel || now - lastTypingSignalAt >= 1000) {
+        channel.whisper('typing', { userId: currentUserId.value, typing: true });
+        typingChannel = channel;
+        lastTypingSignalAt = now;
+    }
+
+    window.clearTimeout(typingTimer);
+    typingTimer = window.setTimeout(stopTyping, 2000);
+}
+
+function handlePeerTyping(roomId, event) {
+    if (roomId !== activeRoomId.value || !activePeerId.value
+        || Number(event?.userId) !== Number(activePeerId.value)) return;
+
+    clearPeerTyping();
+    if (event.typing === true) {
+        peerTyping.value = true;
+        peerTypingTimer = window.setTimeout(clearPeerTyping, 4000);
+    }
+}
+
+watch(composeTarget, () => {
+    closeSendModal();
+    stopTyping();
+    clearPeerTyping();
+});
 
 const roomOnline = computed(() => {
     const result = {};
@@ -763,6 +879,11 @@ function removeRoomPresenceUser(roomId, user) {
     }
 
     const current = roomPresenceUsers.value[roomId] ?? [];
+    const room = rooms.value.find((item) => item.id === roomId);
+    if (room?.type === 'direct' && Number(room.peer?.id) === Number(user.id)) {
+        peerDisconnectedAt.value[user.id] = Date.now();
+    }
+
     setRoomPresence(roomId, current.filter((item) => item.id !== user.id));
 }
 
@@ -1070,23 +1191,45 @@ function handleMessagesRead(payload) {
     }
 }
 
+function cancelRoomLeave(roomId) {
+    window.clearTimeout(pendingRoomLeaves.get(roomId));
+    pendingRoomLeaves.delete(roomId);
+}
+
 function subscribeRoomPresence(roomId) {
-    if (!roomId || subscribedRoomIds.has(roomId)) {
+    if (!roomId || roomChannels.has(roomId)) {
         return;
     }
 
-    subscribedRoomIds.add(roomId);
-
-    window.Echo.join(`chat.room.${roomId}`)
+    const channel = window.Echo.join(`chat.room.${roomId}`);
+    roomChannels.set(roomId, channel);
+    channel
         .here((users) => {
+            cancelRoomLeave(roomId);
             setRoomPresence(roomId, users);
         })
         .joining((user) => {
+            const room = rooms.value.find((item) => item.id === roomId);
+            if (room?.type === 'direct' && Number(room.peer?.id) === Number(user?.id)) {
+                cancelRoomLeave(roomId);
+            }
             upsertRoomPresenceUser(roomId, user);
         })
         .leaving((user) => {
-            removeRoomPresenceUser(roomId, user);
+            const room = rooms.value.find((item) => item.id === roomId);
+            if (room?.type !== 'direct' || Number(room.peer?.id) !== Number(user?.id)) {
+                removeRoomPresenceUser(roomId, user);
+                return;
+            }
+
+            cancelRoomLeave(roomId);
+            pendingRoomLeaves.set(roomId, window.setTimeout(() => {
+                pendingRoomLeaves.delete(roomId);
+                removeRoomPresenceUser(roomId, user);
+                if (roomId === activeRoomId.value) clearPeerTyping();
+            }, 1000));
         })
+        .listenForWhisper('typing', (event) => handlePeerTyping(roomId, event))
         .listen('.MessageSent', handleMessageSent)
         .listen('.MessageDeleted', handleMessageDeleted)
         .listen('.MessagesRead', handleMessagesRead)
@@ -1106,11 +1249,12 @@ function syncRoomPresenceSubscriptions() {
 }
 
 function leaveAllRoomChannels() {
-    for (const roomId of subscribedRoomIds) {
+    for (const roomId of roomChannels.keys()) {
+        cancelRoomLeave(roomId);
         window.Echo.leave(`chat.room.${roomId}`);
     }
 
-    subscribedRoomIds.clear();
+    roomChannels.clear();
     roomPresenceUsers.value = {};
 }
 
@@ -1445,6 +1589,7 @@ async function sendMessage() {
         return;
     }
 
+    stopTyping();
     sending.value = true;
     error.value = '';
 
@@ -2064,6 +2209,8 @@ onUnmounted(() => {
 
     teardownReadObserver();
     closeSendModal();
+    stopTyping();
+    clearPeerTyping();
     leaveUserChannel();
     leaveAllRoomChannels();
 });
@@ -2079,7 +2226,7 @@ onUnmounted(() => {
 
     <div
         v-else
-        class="chat-workspace relative flex h-dvh text-gray-900 dark:text-gray-100 md:gap-3 md:p-3"
+        class="chat-workspace relative flex h-dvh text-ink dark:text-canvas md:gap-3 md:p-3"
     >
         <ChatSidebar
             v-show="!isMobile || !mobileChatOpen"
@@ -2112,13 +2259,13 @@ onUnmounted(() => {
 
             <header
                 v-if="isChatOpen"
-                class="z-20 mx-auto flex w-full max-w-[44rem] shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] dark:border-gray-800 dark:bg-gray-900 md:rounded-2xl md:border-0 md:px-3 md:pt-1.5 md:shadow-sm"
+                class="z-20 mx-auto flex w-full max-w-[44rem] shrink-0 items-center gap-1 border-b border-line bg-card px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] dark:border-primary dark:bg-ink md:rounded-2xl md:border-0 md:px-3 md:pt-1.5 md:shadow-sm"
             >
                 <div class="flex min-w-0 flex-1 items-center gap-2">
                     <button
                         v-if="isMobile && mobileChatOpen"
                         type="button"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-ink transition hover:bg-pale dark:border-sage dark:bg-primary dark:text-pale dark:hover:bg-ink"
                         aria-label="Назад к списку чатов"
                         @click="goBackToMenu"
                     >
@@ -2140,19 +2287,22 @@ onUnmounted(() => {
                         :avatar-url="activeRoom?.avatar_url ?? activeRoom?.peer?.avatar_url"
                         :name="activeRoom?.title"
                         :initial="activeRoom?.peer?.initial"
-                        :online="roomOnline[activeRoomId]"
+                        :online="activePeerOnline"
                         size="sm"
                     />
                     <div class="min-w-0">
                         <h1 class="truncate text-base font-bold">{{ activeRoom?.title }}</h1>
-                        <p v-if="activeRoom?.type === 'group'" class="text-xs text-teal-700 dark:text-teal-300">
+                        <p v-if="activeRoom?.type === 'group'" class="text-xs text-primary dark:text-pale">
                             Участники · {{ activeRoom.members?.length ?? 0 }}
+                        </p>
+                        <p v-else-if="peerTyping || peerStatus" class="truncate text-xs text-primary dark:text-pale">
+                            {{ peerTyping ? 'Печатает…' : peerStatus }}
                         </p>
                     </div>
                 </div>
 
                 <button v-if="activeRoom?.type === 'group'" ref="groupDetailsToggle" type="button"
-                    class="grid size-10 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 aria-expanded:bg-teal-50 aria-expanded:text-teal-700 dark:text-slate-400 dark:hover:bg-gray-800 dark:aria-expanded:bg-teal-950 dark:aria-expanded:text-teal-200"
+                    class="grid size-10 shrink-0 place-items-center rounded-xl text-dim hover:bg-pale aria-expanded:bg-surface aria-expanded:text-primary dark:text-soft-sage dark:hover:bg-ink dark:aria-expanded:bg-ink dark:aria-expanded:text-pale"
                     :aria-expanded="showGroupDetails" :aria-controls="showGroupDetails ? 'group-details' : undefined"
                     aria-label="О группе" title="О группе"
                     @click="showGroupDetails = !showGroupDetails">
@@ -2165,7 +2315,7 @@ onUnmounted(() => {
                 <button
                     v-if="activeRoom?.type === 'direct'"
                     type="button"
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-emerald-600 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition hover:bg-pale dark:text-soft-sage dark:hover:bg-ink/30"
                     aria-label="Аудиозвонок"
                     title="Аудиозвонок"
                     @click="startCall('audio')"
@@ -2184,7 +2334,7 @@ onUnmounted(() => {
                     </svg>
                 </button>
                 <button v-if="activeRoom?.type === 'direct'" type="button"
-                    class="grid size-9 shrink-0 place-items-center rounded-full text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+                    class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-pale dark:text-soft-sage dark:hover:bg-ink/30"
                     aria-label="Видеозвонок" title="Видеозвонок" @click="startCall('video')">
                     <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
                         <rect x="3" y="6" width="13" height="12" rx="3" />
@@ -2197,7 +2347,7 @@ onUnmounted(() => {
 
             <div
                 v-if="!isChatOpen"
-                class="flex flex-1 items-center justify-center px-4 text-center text-gray-500 dark:text-gray-400"
+                class="flex flex-1 items-center justify-center px-4 text-center text-dim dark:text-soft-sage"
             >
                 <p class="text-sm">Выберите чат из списка{{ isMobile ? '' : ' слева' }}</p>
             </div>
@@ -2232,11 +2382,12 @@ onUnmounted(() => {
                 <div class="w-full shrink-0 md:max-w-[44rem]">
                     <ChatMessageInput
                         ref="messageInputRef"
-                        v-model="newMessage"
+                        :model-value="newMessage"
                         :sending="sending"
                         :error="error"
                         :pinned="isMobile && mobileChatOpen"
                         :replying-to="replyingTo"
+                        @update:model-value="updateMessageDraft"
                         @send="sendMessage"
                         @file-select="handleFileSelect"
                         @cancel-reply="cancelReply"
@@ -2246,7 +2397,7 @@ onUnmounted(() => {
         </main>
 
         <button v-if="showGroupDetails && activeRoom?.type === 'group' && (!isMobile || mobileChatOpen)"
-            type="button" class="absolute inset-0 z-30 bg-slate-950/30 xl:hidden"
+            type="button" class="absolute inset-0 z-30 bg-ink/30 xl:hidden"
             aria-label="Закрыть панель группы" tabindex="-1" @click="closeGroupDetails" />
         <ChatGroupDetails
             v-if="showGroupDetails && activeRoom?.type === 'group' && (!isMobile || mobileChatOpen)"

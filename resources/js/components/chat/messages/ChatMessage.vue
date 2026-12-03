@@ -122,7 +122,7 @@ function handleStartDirectToRegUser() {
         <div
             v-if="isSystemMessage(message)"
             :title="formatDateTime(message.created_at)"
-            class="max-w-[85%] cursor-default rounded-3xl bg-gray-600/10 px-5 py-3 text-center text-sm text-gray-700 dark:bg-gray-700/30 dark:text-gray-300"
+            class="max-w-[85%] cursor-default rounded-3xl bg-surface px-5 py-3 text-center text-sm text-ink dark:bg-primary/30 dark:text-pale"
         >
             <ChatMessageAttachments
                 v-if="message.attachments?.length"
@@ -147,7 +147,7 @@ function handleStartDirectToRegUser() {
                 Новый пользователь
                 <button
                     type="button"
-                    class="cursor-pointer font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                    class="cursor-pointer font-semibold text-primary underline underline-offset-2 hover:text-primary dark:text-soft-sage dark:hover:text-pale"
                     @click="handleRegUserNameClick"
                 >
                     {{ regUser.name }}
@@ -164,12 +164,12 @@ function handleStartDirectToRegUser() {
 
                 <div
                     v-if="regUserMenuOpen"
-                    class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+                    class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lg dark:border-primary dark:bg-ink"
                     :style="{ left: regUserMenuX + 'px', top: regUserMenuY + 'px' }"
                 >
                     <button
                         type="button"
-                        class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                        class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
                         @click="handleStartDirectToRegUser"
                     >
                         <svg
@@ -199,22 +199,22 @@ function handleStartDirectToRegUser() {
             <div
                 class="message-bubble flex items-center gap-3 rounded-2xl px-4 py-3"
                 :class="message.is_mine
-                    ? 'bg-teal-100 text-gray-900 dark:bg-teal-950 dark:text-gray-100'
-                    : 'border border-gray-100 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-100'"
+                    ? 'bg-pale text-ink dark:bg-primary dark:text-canvas'
+                    : 'border border-line bg-card text-ink dark:border-primary dark:bg-ink dark:text-canvas'"
             >
                 <!-- Call icon -->
                 <div
                     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                     :class="message.is_mine
-                        ? 'bg-blue-300 dark:bg-blue-700'
-                        : 'bg-gray-200 dark:bg-gray-600'"
+                        ? 'bg-soft-sage dark:bg-primary'
+                        : 'bg-pale dark:bg-primary'"
                 >
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         class="h-5 w-5"
                         :class="message.is_mine
-                            ? 'text-blue-700 dark:text-blue-200'
-                            : 'text-gray-600 dark:text-gray-300'"
+                            ? 'text-primary dark:text-pale'
+                            : 'text-ink dark:text-pale'"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -235,8 +235,8 @@ function handleStartDirectToRegUser() {
                         v-if="callInfo.duration"
                         class="mt-0.5 text-xs leading-tight"
                         :class="message.is_mine
-                            ? 'text-blue-600 dark:text-blue-300'
-                            : 'text-gray-500 dark:text-gray-400'"
+                            ? 'text-primary dark:text-pale'
+                            : 'text-dim dark:text-soft-sage'"
                     >
                         {{ callInfo.duration }}
                     </p>
@@ -275,12 +275,12 @@ function handleStartDirectToRegUser() {
 
                     <div
                         v-if="avatarMenuOpen"
-                        class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+                        class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lg dark:border-primary dark:bg-ink"
                         :style="{ left: avatarMenuX + 'px', top: avatarMenuY + 'px' }"
                     >
                         <button
                             type="button"
-                            class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                            class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
                             @click="handleStartDirect"
                         >
                             <svg
@@ -305,14 +305,14 @@ function handleStartDirectToRegUser() {
                 class="message-bubble min-w-0 rounded-2xl px-3 py-1.5 shadow-xs"
                 :class="[
                     message.is_mine
-                        ? 'rounded-br-md bg-teal-100 text-gray-900 dark:bg-teal-950 dark:text-gray-100'
-                        : 'rounded-bl-md border border-gray-100 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-100',
+                        ? 'bg-pale text-ink dark:bg-primary dark:text-canvas'
+                        : 'border border-line bg-card text-ink dark:border-primary dark:bg-ink dark:text-canvas',
                     'cursor-context-menu',
                     highlighted && (message.is_mine ? 'message-bubble-highlight-mine' : 'message-bubble-highlight-other'),
                 ]"
                 @contextmenu.prevent="handleMessageContextMenu"
             >
-                <p v-if="!message.is_mine && showAvatars" class="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                <p v-if="!message.is_mine && showAvatars" class="mb-1 text-xs font-medium text-dim dark:text-soft-sage">
                     {{ message.user_name }}
                 </p>
 
@@ -343,59 +343,14 @@ function handleStartDirectToRegUser() {
 </template>
 
 <style scoped>
-.message-bubble-highlight-mine {
-    animation: message-highlight-mine 2s ease-out;
-}
-
+.message-bubble-highlight-mine,
 .message-bubble-highlight-other {
-    animation: message-highlight-other 2s ease-out;
+    animation: message-highlight 2s ease-out;
 }
 
-@keyframes message-highlight-mine {
+@keyframes message-highlight {
     0%, 20% {
-        background-color: rgb(147 197 253);
-    }
-
-    100% {
-        background-color: rgb(191 219 254);
-    }
-}
-
-@keyframes message-highlight-other {
-    0%, 20% {
-        background-color: rgb(219 234 254);
-    }
-
-    100% {
-        background-color: rgb(255 255 255);
-    }
-}
-
-:global(.dark) .message-bubble-highlight-mine {
-    animation: message-highlight-mine-dark 2s ease-out;
-}
-
-:global(.dark) .message-bubble-highlight-other {
-    animation: message-highlight-other-dark 2s ease-out;
-}
-
-@keyframes message-highlight-mine-dark {
-    0%, 20% {
-        background-color: rgb(37 99 235);
-    }
-
-    100% {
-        background-color: rgb(30 58 138);
-    }
-}
-
-@keyframes message-highlight-other-dark {
-    0%, 20% {
-        background-color: rgb(30 64 175);
-    }
-
-    100% {
-        background-color: rgb(31 41 55);
+        box-shadow: 0 0 0 3px var(--color-sage);
     }
 }
 </style>

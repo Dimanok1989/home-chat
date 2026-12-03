@@ -44,7 +44,7 @@ const vAudioMetadata = {
         <div v-if="images.length" class="max-w-[28rem] overflow-hidden rounded-xl"
             :class="images.length > 1 ? 'grid w-[min(60vw,28rem)] grid-cols-2 gap-0.5' : ''">
             <button v-for="(image, index) in images" :key="image.id" type="button"
-                class="block min-w-0 overflow-hidden bg-slate-950/5 dark:bg-white/5"
+                class="block min-w-0 overflow-hidden bg-ink/5 dark:bg-card/5"
                 :class="{ 'col-span-2': images.length > 1 && images.length % 2 !== 0 && index === images.length - 1 }"
                 @click="emit('openViewer', image)"
                 @contextmenu.stop.prevent="emit('imageContextMenu', $event, image)">
@@ -55,10 +55,10 @@ const vAudioMetadata = {
         </div>
 
         <div v-for="file in files" :key="file.id"
-            class="w-[min(62vw,24rem)] rounded-xl bg-slate-950/5 p-2 text-left dark:bg-white/5">
+            class="w-[min(62vw,24rem)] rounded-xl bg-ink/5 p-2 text-left dark:bg-card/5">
             <div class="flex items-center gap-2">
                 <button v-if="file.audio_url" type="button"
-                    class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-teal-700 text-white hover:bg-teal-800"
+                    class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-card hover:bg-primary"
                     :aria-label="`${track?.id === file.id && playing ? 'Пауза' : 'Прослушать'}: ${file.original_name}`"
                     @click="toggle(file)">
                     <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true">
@@ -69,19 +69,19 @@ const vAudioMetadata = {
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium" :title="file.original_name">{{ file.original_name }}</p>
                     <div v-if="track?.id === file.id && !failed && (playing || currentTime > 0)"
-                        class="flex items-center gap-2 text-xs tabular-nums text-slate-600 dark:text-slate-400">
+                        class="flex items-center gap-2 text-xs tabular-nums text-ink dark:text-soft-sage">
                         <span>{{ formatAudioTime(currentTime) }}</span>
                         <input type="range" min="0" :max="durations.get(file.id) ?? 0" step="any"
                             :value="currentTime" :disabled="!durations.get(file.id)" :aria-label="`Перемотать ${file.original_name}`"
-                            class="h-4 min-w-0 flex-1 accent-teal-700 dark:accent-teal-400"
+                            class="h-4 min-w-0 flex-1 accent-primary dark:accent-soft-sage"
                             @input="seek($event.target.value)" />
                     </div>
-                    <p v-else class="text-xs tabular-nums text-slate-600 dark:text-slate-400">
+                    <p v-else class="text-xs tabular-nums text-ink dark:text-soft-sage">
                         <template v-if="file.audio_url">{{ formatAudioTime(durations.get(file.id)) }} · </template>{{ formatFileSize(file.size) }}
                     </p>
                 </div>
                 <a :href="file.download_url ?? file.url" :aria-label="`Скачать ${file.original_name}`" title="Скачать"
-                    class="grid size-9 shrink-0 place-items-center rounded-full text-teal-800 hover:bg-teal-700/10 dark:text-teal-300"
+                    class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 dark:text-pale"
                     download>
                     <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -93,7 +93,7 @@ const vAudioMetadata = {
             <audio v-if="file.audio_url && !durations.has(file.id) && track?.id !== file.id"
                 v-audio-metadata="file.audio_url" hidden preload="metadata"
                 @loadedmetadata="rememberDuration(file.id, $event.target.duration)" />
-            <p v-if="track?.id === file.id && failed" class="mt-1 text-xs text-red-600 dark:text-red-400" role="status">
+            <p v-if="track?.id === file.id && failed" class="mt-1 text-xs text-primary dark:text-soft-sage" role="status">
                 Не удалось воспроизвести аудио
             </p>
         </div>

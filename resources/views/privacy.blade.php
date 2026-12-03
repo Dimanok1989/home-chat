@@ -7,13 +7,13 @@
         <link rel="icon" href="/favicon.ico" sizes="any">
         @vite(['resources/css/app.css'])
     </head>
-    <body class="bg-stone-50 text-slate-950 antialiased">
+    <body class="bg-canvas text-ink antialiased">
         <main class="mx-auto max-w-3xl px-6 py-10 sm:px-10 sm:py-16">
-            <a href="{{ route('login') }}" class="font-medium text-teal-800 underline underline-offset-2">Вернуться в Домашний чат</a>
-            <h1 class="mt-7 text-3xl font-semibold tracking-tight sm:text-4xl">Политика конфиденциальности и обработки персональных данных</h1>
-            <p class="mt-4 text-sm text-slate-600">Редакция от <time datetime="2026-12-03">3 декабря 2026 г.</time></p>
+            <a href="{{ route('login') }}" class="font-medium text-primary underline underline-offset-2">Вернуться в Домашний чат</a>
+            <h1 class="mt-7 text-3xl font-semibold tracking-tight">Политика конфиденциальности и обработки персональных данных</h1>
+            <p class="mt-4 text-sm text-ink">Редакция от <time datetime="2026-12-03">3 декабря 2026 г.</time></p>
 
-            <div class="mt-8 space-y-7 leading-relaxed text-slate-700 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-slate-950">
+            <div class="mt-8 space-y-7 leading-relaxed text-ink [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink">
                 <section>
                     <h2>О сервисе и доступе</h2>
                     <p>«Домашний чат» предназначен для частного общения семьи и близких. Регистрация на сайте не предусмотрена и невозможна. Администратор создаёт и выдаёт учётные записи вручную по личному запросу.</p>

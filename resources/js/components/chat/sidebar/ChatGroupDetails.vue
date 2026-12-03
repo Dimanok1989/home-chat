@@ -77,13 +77,13 @@ async function save() {
 
 <template>
     <aside id="group-details" aria-label="О группе"
-        class="absolute inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col overflow-y-auto overscroll-contain border-l border-slate-200 bg-white shadow-xl dark:border-gray-800 dark:bg-gray-900 xl:static xl:w-72 xl:shrink-0 xl:rounded-2xl xl:border-0 xl:shadow-sm 2xl:w-84"
+        class="absolute inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col overflow-y-auto overscroll-contain border-l border-line bg-card shadow-xl dark:border-primary dark:bg-ink xl:static xl:w-72 xl:shrink-0 xl:rounded-2xl xl:border-0 xl:shadow-sm 2xl:w-84"
         @keydown.esc.stop="emit('close')"
     >
-        <div class="sticky top-0 z-10 flex min-h-16 items-center justify-between border-b border-slate-100 bg-white px-5 pt-[env(safe-area-inset-top)] dark:border-gray-800 dark:bg-gray-900 xl:pt-0">
+        <div class="sticky top-0 z-10 flex min-h-16 items-center justify-between border-b border-line bg-card px-5 pt-[env(safe-area-inset-top)] dark:border-primary dark:bg-ink xl:pt-0">
             <h2 class="font-semibold">{{ editing ? 'Настройки группы' : 'О группе' }}</h2>
             <button ref="closeButton" type="button" aria-label="Закрыть панель группы"
-                class="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-gray-800"
+                class="grid size-9 place-items-center rounded-lg text-dim hover:bg-pale dark:text-soft-sage dark:hover:bg-ink"
                 @click="emit('close')">
                 <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="m6 6 12 12M18 6 6 18" />
@@ -91,47 +91,47 @@ async function save() {
             </button>
         </div>
 
-        <div v-if="!editing" class="border-b border-slate-100 p-5 dark:border-gray-800">
-            <div class="flex flex-col items-center gap-3 rounded-2xl bg-slate-50 px-4 py-5 text-center dark:bg-gray-800/60">
+        <div v-if="!editing" class="border-b border-line p-5 dark:border-primary">
+            <div class="flex flex-col items-center gap-3 rounded-2xl bg-canvas px-4 py-5 text-center dark:bg-ink/60">
                 <ChatUserAvatar :avatar-url="room.avatar_url" :name="room.title" size="lg" />
                 <h3 class="w-full font-bold break-words">{{ room.title }}</h3>
-                <p v-if="room.description" class="w-full text-sm whitespace-pre-wrap break-words text-slate-600 dark:text-slate-300">{{ room.description }}</p>
+                <p v-if="room.description" class="w-full text-sm whitespace-pre-wrap break-words text-ink dark:text-pale">{{ room.description }}</p>
             </div>
             <button v-if="canEdit" type="button"
-                class="mt-4 w-full rounded-xl bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-200 dark:hover:bg-teal-900"
+                class="mt-4 w-full rounded-xl bg-surface px-3 py-2 text-sm font-semibold text-primary hover:bg-pale dark:bg-ink dark:text-pale dark:hover:bg-ink"
                 @click="edit">
                 Настройки группы
             </button>
         </div>
 
-        <form v-else class="grid gap-4 border-b border-slate-100 p-5 dark:border-gray-800" @submit.prevent="save">
+        <form v-else class="grid gap-4 border-b border-line p-5 dark:border-primary" @submit.prevent="save">
             <label class="grid gap-1.5 text-sm font-medium">
                 Название
                 <input v-model="name" required maxlength="100" :disabled="saving"
-                    class="w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 dark:border-gray-700" />
+                    class="w-full rounded-lg border border-line bg-transparent px-3 py-2 dark:border-primary" />
             </label>
             <label class="grid gap-1.5 text-sm font-medium">
                 Описание
                 <textarea v-model="description" rows="4" maxlength="1000" :disabled="saving"
-                    class="w-full resize-y rounded-lg border border-slate-200 bg-transparent px-3 py-2 dark:border-gray-700" />
+                    class="w-full resize-y rounded-lg border border-line bg-transparent px-3 py-2 dark:border-primary" />
             </label>
             <label class="grid min-w-0 gap-1.5 text-sm font-medium">
                 Фото группы
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" :disabled="saving || removeAvatar"
-                    class="w-full text-xs file:mr-2 file:rounded-lg file:bg-slate-100 file:px-2 file:py-1.5 dark:file:bg-gray-700"
+                    class="w-full text-xs file:mr-2 file:rounded-lg file:bg-surface file:px-2 file:py-1.5 dark:file:bg-primary"
                     @change="avatar = $event.target.files[0] ?? null" />
-                <span class="text-xs font-normal text-slate-500 dark:text-slate-400">JPG, PNG, WebP или GIF до 2 МБ</span>
+                <span class="text-xs font-normal text-dim dark:text-soft-sage">JPG, PNG, WebP или GIF до 2 МБ</span>
             </label>
             <label v-if="room.avatar_url" class="flex items-center gap-2 text-sm">
                 <input v-model="removeAvatar" type="checkbox" :disabled="saving" />
                 Удалить текущее фото
             </label>
-            <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+            <p v-if="error" role="alert" class="text-sm text-primary dark:text-soft-sage">{{ error }}</p>
             <div class="flex flex-wrap gap-2">
-                <button type="submit" :disabled="saving" class="rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60">
+                <button type="submit" :disabled="saving" class="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-card hover:bg-primary disabled:opacity-60">
                     {{ saving ? 'Сохранение…' : 'Сохранить' }}
                 </button>
-                <button type="button" :disabled="saving" class="rounded-lg px-3 py-2 text-sm hover:bg-slate-100 dark:hover:bg-gray-800" @click="editing = false">
+                <button type="button" :disabled="saving" class="rounded-lg px-3 py-2 text-sm hover:bg-pale dark:hover:bg-ink" @click="editing = false">
                     Отмена
                 </button>
             </div>
@@ -139,7 +139,7 @@ async function save() {
 
         <section class="p-5">
             <h3 class="mb-3 flex items-center justify-between gap-2 text-sm font-semibold">
-                Участники <span class="text-slate-500 dark:text-slate-400">{{ room.members?.length ?? 0 }}</span>
+                Участники <span class="text-dim dark:text-soft-sage">{{ room.members?.length ?? 0 }}</span>
             </h3>
             <ul class="grid gap-3">
                 <li v-for="member in room.members" :key="member.id" class="flex items-center gap-3">
@@ -147,7 +147,7 @@ async function save() {
                         :initial="member.initial" :online="onlineIds.has(member.id)" size="sm" />
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium">{{ member.display_name }}</p>
-                        <p v-if="member.id === room.creator_id || member.id === currentUserId" class="text-xs text-slate-500 dark:text-slate-400">
+                        <p v-if="member.id === room.creator_id || member.id === currentUserId" class="text-xs text-dim dark:text-soft-sage">
                             {{ member.id === room.creator_id ? 'Создатель' : 'Вы' }}
                         </p>
                     </div>

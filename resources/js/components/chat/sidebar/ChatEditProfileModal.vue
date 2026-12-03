@@ -118,11 +118,11 @@ const currentAvatarUrl = () => {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4"
         @click.self="handleClose"
     >
         <div
-            class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl dark:bg-gray-800"
+            class="w-full max-w-md rounded-2xl bg-card p-5 shadow-xl dark:bg-ink"
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-profile-title"
@@ -130,14 +130,14 @@ const currentAvatarUrl = () => {
         >
             <h3
                 id="edit-profile-title"
-                class="text-lg font-semibold text-gray-900 dark:text-gray-100"
+                class="text-lg font-semibold text-ink dark:text-canvas"
             >
                 Редактировать профиль
             </h3>
 
             <div class="mt-4 flex flex-col items-center">
                 <div
-                    class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+                    class="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-pale dark:bg-primary"
                 >
                     <img
                         v-if="currentAvatarUrl()"
@@ -148,7 +148,7 @@ const currentAvatarUrl = () => {
                     <svg
                         v-else
                         xmlns="http://www.w3.org/2000/svg"
-                        class="h-10 w-10 text-gray-400 dark:text-gray-500"
+                        class="h-10 w-10 text-dim dark:text-dim"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -163,7 +163,7 @@ const currentAvatarUrl = () => {
 
                 <div class="mt-3 flex gap-2">
                     <label
-                        class="cursor-pointer rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                        class="cursor-pointer rounded-lg border border-soft-sage px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas dark:border-sage dark:text-pale dark:hover:bg-ink"
                     >
                         Изменить фото
                         <input
@@ -178,7 +178,7 @@ const currentAvatarUrl = () => {
                         v-if="currentAvatarUrl() || (profile?.has_avatar && !removeAvatar)"
                         type="button"
                         :disabled="saving"
-                        class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                        class="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 enabled:hover:bg-red-50 enabled:active:bg-red-100 disabled:opacity-50 dark:border-red-800 dark:text-red-400 dark:enabled:hover:bg-red-950/30 dark:enabled:active:bg-red-950/60"
                         @click="handleRemoveAvatar"
                     >
                         Удалить
@@ -190,7 +190,7 @@ const currentAvatarUrl = () => {
                 <div>
                     <label
                         for="profile-first-name"
-                        class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                        class="mb-1 block text-sm font-medium text-ink dark:text-pale"
                     >
                         Имя
                     </label>
@@ -200,13 +200,13 @@ const currentAvatarUrl = () => {
                         type="text"
                         maxlength="255"
                         :disabled="saving"
-                        class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                        class="w-full rounded-lg border border-soft-sage bg-canvas px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage disabled:opacity-50 dark:border-sage dark:bg-primary dark:text-canvas"
                     />
                 </div>
 
             </div>
 
-            <p v-if="error" class="mt-3 text-sm text-red-600 dark:text-red-400">
+            <p v-if="error" class="mt-3 text-sm text-primary dark:text-soft-sage">
                 {{ error }}
             </p>
 
@@ -214,7 +214,7 @@ const currentAvatarUrl = () => {
                 <button
                     type="button"
                     :disabled="saving"
-                    class="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-sage dark:text-pale dark:hover:bg-ink"
                     @click="handleClose"
                 >
                     Отмена
@@ -222,7 +222,7 @@ const currentAvatarUrl = () => {
                 <button
                     type="button"
                     :disabled="saving || !firstName.trim()"
-                    class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:bg-blue-300 dark:disabled:bg-blue-900"
+                    class="rounded-xl primary-button px-4 py-2 text-sm font-medium"
                     @click="handleSave"
                 >
                     {{ saving ? 'Сохранение...' : 'Сохранить' }}

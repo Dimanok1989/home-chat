@@ -14,16 +14,16 @@
 
         @vite(['resources/css/app.css'])
     </head>
-    <body class="antialiased bg-gray-50">
+    <body class="antialiased bg-canvas">
         <div class="flex min-h-screen items-center justify-center px-4">
-            <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
+            <div class="w-full max-w-md rounded-2xl border border-line bg-card p-8 shadow-sm">
                 <div class="mb-8 text-center">
-                    <h1 class="text-2xl font-semibold text-gray-900">Домашний чат</h1>
-                    <p class="mt-2 text-sm text-gray-500">Регистрация по приглашению</p>
+                    <h1 class="text-2xl font-semibold text-ink">Домашний чат</h1>
+                    <p class="mt-2 text-sm text-dim">Регистрация по приглашению</p>
                 </div>
 
                 @if ($errors->any())
-                    <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <div class="mb-6 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-primary">
                         {{ $errors->first() }}
                     </div>
                 @endif
@@ -33,7 +33,7 @@
                     <input type="hidden" name="token" value="{{ $token }}">
 
                     <div>
-                        <label for="username" class="mb-2 block text-sm font-medium text-gray-700">Логин</label>
+                        <label for="username" class="mb-2 block text-sm font-medium text-ink">Логин</label>
                         <input
                             id="username"
                             name="username"
@@ -42,53 +42,53 @@
                             required
                             autofocus
                             autocomplete="username"
-                            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                            class="w-full rounded-xl border border-soft-sage px-4 py-3 text-sm outline-none focus:border-sage focus:ring-2 focus:ring-line"
                             placeholder="Придумайте логин"
                         >
                     </div>
 
                     <div>
-                        <label for="name" class="mb-2 block text-sm font-medium text-gray-700">Имя</label>
+                        <label for="name" class="mb-2 block text-sm font-medium text-ink">Имя</label>
                         <input
                             id="name"
                             name="name"
                             type="text"
                             value="{{ old('name') }}"
                             required
-                            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                            class="w-full rounded-xl border border-soft-sage px-4 py-3 text-sm outline-none focus:border-sage focus:ring-2 focus:ring-line"
                             placeholder="Ваше имя"
                         >
                     </div>
 
                     <div>
-                        <label for="password" class="mb-2 block text-sm font-medium text-gray-700">Пароль</label>
+                        <label for="password" class="mb-2 block text-sm font-medium text-ink">Пароль</label>
                         <input
                             id="password"
                             name="password"
                             type="password"
                             required
                             autocomplete="new-password"
-                            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                            class="w-full rounded-xl border border-soft-sage px-4 py-3 text-sm outline-none focus:border-sage focus:ring-2 focus:ring-line"
                             placeholder="Придумайте пароль"
                         >
                     </div>
 
                     <div>
-                        <label for="password_confirmation" class="mb-2 block text-sm font-medium text-gray-700">Подтверждение пароля</label>
+                        <label for="password_confirmation" class="mb-2 block text-sm font-medium text-ink">Подтверждение пароля</label>
                         <input
                             id="password_confirmation"
                             name="password_confirmation"
                             type="password"
                             required
                             autocomplete="new-password"
-                            class="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                            class="w-full rounded-xl border border-soft-sage px-4 py-3 text-sm outline-none focus:border-sage focus:ring-2 focus:ring-line"
                             placeholder="Повторите пароль"
                         >
                     </div>
 
                     <button
                         type="submit"
-                        class="w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-medium text-white transition hover:bg-blue-700"
+                        class="w-full rounded-xl primary-button px-4 py-3 text-sm font-medium transition"
                     >
                         Зарегистрироваться
                     </button>

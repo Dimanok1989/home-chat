@@ -336,30 +336,30 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <aside class="flex h-full w-full shrink-0 flex-col bg-white dark:bg-gray-900 md:w-72 md:rounded-2xl md:shadow-sm lg:w-80 2xl:w-92">
+    <aside class="flex h-full w-full shrink-0 flex-col bg-card dark:bg-ink md:w-72 md:rounded-2xl md:shadow-sm lg:w-80 2xl:w-92">
         <slot />
 
         <!-- Incoming call notification banner -->
         <div
             v-if="incomingCall"
-            class="animate-slide-down border-b border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/80"
+            class="animate-slide-down border-b border-line bg-surface p-3 dark:border-primary/60 dark:bg-ink/80"
         >
             <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-sm font-bold text-white">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sage text-sm font-bold text-card">
                     {{ incomingCall.peer?.initial ?? '?' }}
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
+                    <p class="text-sm font-semibold text-primary dark:text-pale">
                         Входящий звонок
                     </p>
-                    <p class="truncate text-xs text-emerald-700 dark:text-emerald-300">
+                    <p class="truncate text-xs text-primary dark:text-pale">
                         {{ incomingCall.peer?.display_name ?? 'Пользователь' }}
                     </p>
                 </div>
                 <div class="flex shrink-0 gap-2">
                     <button
                         type="button"
-                        class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white shadow transition hover:bg-emerald-600 active:scale-95"
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-sage text-card shadow transition hover:bg-primary active:scale-95"
                         aria-label="Принять звонок"
                         title="Принять"
                         @click="emit('acceptIncomingCall')"
@@ -379,7 +379,7 @@ onUnmounted(() => {
                     </button>
                     <button
                         type="button"
-                        class="flex h-9 w-9 items-center justify-center rounded-full bg-red-500 text-white shadow transition hover:bg-red-600 active:scale-95"
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-red-500 text-white shadow transition hover:bg-red-600 active:scale-95 active:bg-red-700"
                         aria-label="Отклонить звонок"
                         title="Отклонить"
                         @click="emit('dismissIncomingCall')"
@@ -402,7 +402,7 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <div v-if="sidebarView === 'chats'" class="border-b border-gray-100 p-3 dark:border-gray-800">
+        <div v-if="sidebarView === 'chats'" class="border-b border-line p-3 dark:border-primary">
             <div class="flex items-center gap-2">
                 <ChatSidebarMenu
                     :avatar-url="menuAvatar.avatarUrl"
@@ -414,16 +414,16 @@ onUnmounted(() => {
                     @logout="logout"
                 />
 
-                <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3 text-slate-500 focus-within:ring-2 focus-within:ring-teal-600 dark:bg-gray-800 dark:text-slate-400">
+                <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 text-dim focus-within:ring-2 focus-within:ring-sage dark:bg-ink dark:text-soft-sage">
                     <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" />
                     </svg>
                     <input v-model="searchQuery" type="search" aria-label="Поиск чатов и людей"
-                        placeholder="Поиск" class="min-w-0 flex-1 py-2.5 text-sm text-gray-900 outline-none dark:text-gray-100" />
+                        placeholder="Поиск" class="min-w-0 flex-1 py-2.5 text-sm text-ink outline-none dark:text-canvas" />
                 </label>
                 <button
                     type="button"
-                    class="grid size-9 shrink-0 place-items-center rounded-full bg-teal-700 text-white transition hover:bg-teal-800 dark:bg-teal-800"
+                    class="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-card transition hover:bg-primary dark:bg-primary"
                     aria-label="Новая группа" title="Новая группа"
                     @click="emit('openCreateGroup')"
                 >
@@ -433,10 +433,10 @@ onUnmounted(() => {
                 </button>
             </div>
 
-            <div class="mt-3 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-gray-800" role="group" aria-label="Фильтр чатов">
+            <div class="mt-3 flex gap-1 rounded-xl bg-surface p-1 dark:bg-ink" role="group" aria-label="Фильтр чатов">
                 <button v-for="filter in roomFilters" :key="filter.id" type="button"
                     :aria-pressed="roomFilter === filter.id" @click="roomFilter = filter.id"
-                    class="min-w-0 flex-1 rounded-lg px-1 py-1.5 text-sm font-semibold text-slate-600 hover:text-teal-700 aria-pressed:bg-white aria-pressed:text-teal-800 aria-pressed:shadow-xs dark:text-slate-300 dark:aria-pressed:bg-gray-700 dark:aria-pressed:text-teal-200">
+                    class="min-w-0 flex-1 rounded-lg px-1 py-1.5 text-sm font-semibold text-ink hover:text-primary aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs dark:text-pale dark:aria-pressed:bg-primary dark:aria-pressed:text-pale">
                     {{ filter.label }}
                 </button>
             </div>
@@ -457,11 +457,11 @@ onUnmounted(() => {
                 <div class="p-2">
                     <!-- Search results -->
                     <template v-if="showSearchResults">
-                        <p class="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        <p class="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-dim dark:text-soft-sage">
                             Пользователи
                         </p>
 
-                        <p v-if="searching" class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                        <p v-if="searching" class="px-3 py-2 text-sm text-dim dark:text-soft-sage">
                             Поиск...
                         </p>
 
@@ -473,7 +473,7 @@ onUnmounted(() => {
                             >
                                 <button
                                     type="button"
-                                    class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-800"
+                                    class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-pale dark:hover:bg-ink"
                                     @click="handleUserClick(user)"
                                 >
                                     <ChatUserAvatar
@@ -487,12 +487,12 @@ onUnmounted(() => {
                             </li>
                         </ul>
 
-                        <p v-else class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                        <p v-else class="px-3 py-2 text-sm text-dim dark:text-soft-sage">
                             Никого не найдено
                         </p>
                     </template>
 
-                    <p v-if="showSearchResults" class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    <p v-if="showSearchResults" class="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-dim dark:text-soft-sage">
                         Чаты
                     </p>
                     <ul>
@@ -508,8 +508,8 @@ onUnmounted(() => {
                                 class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors"
                                 :class="[
                                     room.id === activeRoomId
-                                        ? 'bg-teal-50 ring-1 ring-inset ring-teal-200 dark:bg-teal-950/60 dark:ring-teal-800'
-                                        : 'hover:bg-gray-100 dark:hover:bg-gray-800',
+                                        ? 'bg-surface ring-1 ring-inset ring-line dark:bg-ink/60 dark:ring-primary'
+                                        : 'hover:bg-pale dark:hover:bg-ink',
                                     'cursor-context-menu',
                                 ]"
                                 @click="handleRoomClick(room.id)"
@@ -528,19 +528,19 @@ onUnmounted(() => {
                                     <span
                                         class="mt-0.5 block truncate text-[13px]"
                                         :class="isEmptyRoomPreview(room)
-                                            ? 'italic text-gray-500/50 dark:text-gray-400/50'
-                                            : 'text-gray-500 dark:text-gray-400'"
+                                            ? 'italic text-dim/50 dark:text-soft-sage/50'
+                                            : 'text-dim dark:text-soft-sage'"
                                     >
                                         <ChatLinkifiedText :text="formatRoomPreview(room)" />
                                     </span>
                                 </span>
                                 <span class="flex shrink-0 flex-col items-end gap-1">
                                     <time v-if="room.last_message_at" :datetime="room.last_message_at"
-                                        class="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                                        class="text-[11px] text-dim tabular-nums dark:text-soft-sage">
                                         {{ formatRoomTime(room.last_message_at) }}
                                     </time>
                                     <span v-if="room.unread_count > 0"
-                                        class="flex h-5 min-w-5 items-center justify-center rounded-full bg-teal-700 px-1.5 text-xs font-semibold text-white dark:bg-teal-800"
+                                        class="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-card dark:bg-primary"
                                         :aria-label="`${room.unread_count} непрочитанных`">
                                         {{ formatUnreadCount(room.unread_count) }}
                                     </span>
@@ -549,7 +549,7 @@ onUnmounted(() => {
                         </li>
                     </ul>
 
-                    <p v-if="filteredRooms.length === 0" class="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                    <p v-if="filteredRooms.length === 0" class="px-3 py-2 text-sm text-dim dark:text-soft-sage">
                         {{ hasSearch ? 'Чаты не найдены' : 'Нет чатов' }}
                     </p>
                 </div>

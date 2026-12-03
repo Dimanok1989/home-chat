@@ -32,12 +32,7 @@ const emit = defineEmits(['close']);
                 class="pointer-events-none fixed inset-x-0 top-0 z-[100] flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
             >
                 <div
-                    class="pointer-events-auto flex max-w-lg items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg"
-                    :class="{
-                        'border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/90 dark:text-red-100': type === 'error',
-                        'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/90 dark:text-blue-100': type === 'info',
-                        'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/90 dark:text-emerald-100': type === 'success',
-                    }"
+                    class="pointer-events-auto flex max-w-lg items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg border-line bg-surface text-primary dark:border-primary/60 dark:bg-ink/90 dark:text-pale"
                     role="alert"
                 >
                     <!-- Error icon -->
@@ -93,12 +88,7 @@ const emit = defineEmits(['close']);
                     <p class="min-w-0 flex-1 leading-snug">{{ message }}</p>
                     <button
                         type="button"
-                        class="shrink-0 rounded p-1 transition"
-                        :class="{
-                            'text-red-600 hover:bg-red-100 dark:text-red-200 dark:hover:bg-red-900/60': type === 'error',
-                            'text-blue-600 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-blue-900/60': type === 'info',
-                            'text-emerald-600 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-900/60': type === 'success',
-                        }"
+                        class="shrink-0 rounded p-1 transition text-primary hover:bg-pale dark:text-pale dark:hover:bg-ink/60"
                         aria-label="Закрыть"
                         @click="emit('close')"
                     >

@@ -24,16 +24,16 @@ const currentImage = computed(() => props.images[props.index] ?? null);
 <template>
     <div
         v-if="open && currentImage"
-        class="fixed inset-0 z-50 flex flex-col bg-black/90"
+        class="fixed inset-0 z-50 flex flex-col bg-ink/90"
         @click.self="emit('close')"
     >
-        <div class="flex items-center justify-between px-4 py-3 text-white">
-            <p class="text-sm text-white/80">
+        <div class="flex items-center justify-between px-4 py-3 text-card">
+            <p class="text-sm text-card/80">
                 {{ index + 1 }} / {{ images.length }}
             </p>
             <button
                 type="button"
-                class="cursor-pointer rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+                class="cursor-pointer rounded-full bg-card/10 p-2 text-card hover:bg-card/20"
                 title="Закрыть"
                 @click="emit('close')"
             >
@@ -50,7 +50,7 @@ const currentImage = computed(() => props.images[props.index] ?? null);
             <button
                 v-if="index > 0"
                 type="button"
-                class="absolute left-4 z-10 cursor-pointer rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                class="absolute left-4 z-10 cursor-pointer rounded-full bg-card/10 p-3 text-card hover:bg-card/20"
                 title="Новее"
                 @click="emit('goNewer')"
             >
@@ -69,7 +69,7 @@ const currentImage = computed(() => props.images[props.index] ?? null);
             <button
                 v-if="index < images.length - 1"
                 type="button"
-                class="absolute right-4 z-10 cursor-pointer rounded-full bg-white/10 p-3 text-white hover:bg-white/20"
+                class="absolute right-4 z-10 cursor-pointer rounded-full bg-card/10 p-3 text-card hover:bg-card/20"
                 title="Старше"
                 @click="emit('goOlder')"
             >

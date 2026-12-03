@@ -36,10 +36,10 @@ const infoRows = computed(() => {
 
 <template>
     <div class="flex h-full flex-col">
-        <div class="flex items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+        <div class="flex items-center gap-2 border-b border-line px-3 py-2 dark:border-primary">
             <button
                 type="button"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
                 aria-label="Назад к чатам"
                 @click="emit('back')"
             >
@@ -61,14 +61,14 @@ const infoRows = computed(() => {
         </div>
 
         <div v-if="loading" class="flex flex-1 items-center justify-center p-4">
-            <p class="text-sm text-gray-500 dark:text-gray-400">Загрузка...</p>
+            <p class="text-sm text-dim dark:text-soft-sage">Загрузка...</p>
         </div>
 
         <div v-else-if="!profile" class="flex flex-1 flex-col items-center justify-center p-4 text-center">
-            <p class="text-sm text-red-600 dark:text-red-400">{{ error || 'Не удалось загрузить профиль' }}</p>
+            <p class="text-sm text-primary dark:text-soft-sage">{{ error || 'Не удалось загрузить профиль' }}</p>
             <button
                 type="button"
-                class="mt-3 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
+                class="mt-3 rounded-lg border border-soft-sage px-3 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-sage dark:text-pale dark:hover:bg-ink"
                 @click="emit('back')"
             >
                 Назад к чатам
@@ -91,12 +91,12 @@ const infoRows = computed(() => {
                 <div
                     v-for="row in infoRows"
                     :key="row.label"
-                    class="rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700"
+                    class="rounded-lg border border-line px-3 py-2 dark:border-primary"
                 >
-                    <dt class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    <dt class="text-xs font-medium uppercase tracking-wide text-dim dark:text-soft-sage">
                         {{ row.label }}
                     </dt>
-                    <dd class="mt-0.5 truncate text-sm text-gray-900 dark:text-gray-100">
+                    <dd class="mt-0.5 truncate text-sm text-ink dark:text-canvas">
                         {{ row.value }}
                     </dd>
                 </div>
@@ -105,14 +105,14 @@ const infoRows = computed(() => {
             <div class="mt-auto space-y-2 pt-6">
                 <button
                     type="button"
-                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
+                    class="w-full rounded-lg border border-soft-sage px-3 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-sage dark:text-pale dark:hover:bg-ink"
                     @click="emit('edit')"
                 >
                     Редактировать профиль
                 </button>
                 <button
                     type="button"
-                    class="w-full rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30"
+                    class="w-full rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 active:bg-red-100 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30 dark:active:bg-red-950/60"
                     @click="emit('logout')"
                 >
                     Выход из профиля

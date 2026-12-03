@@ -118,10 +118,10 @@ onMounted(() => {
 
 <template>
     <div class="flex h-full flex-col">
-        <div class="flex items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+        <div class="flex items-center gap-2 border-b border-line px-3 py-2 dark:border-primary">
             <button
                 type="button"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
                 aria-label="Назад к чатам"
                 @click="emit('back')"
             >
@@ -144,13 +144,13 @@ onMounted(() => {
 
         <div class="flex-1 overflow-y-auto p-4">
             <!-- Generate invitation -->
-            <div class="mb-6 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                <h3 class="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
+            <div class="mb-6 rounded-lg border border-line p-4 dark:border-primary">
+                <h3 class="mb-3 text-sm font-semibold text-ink dark:text-canvas">
                     Создать ссылку приглашения
                 </h3>
 
                 <div class="mb-3">
-                    <label for="expires" class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+                    <label for="expires" class="mb-1 block text-xs font-medium text-ink dark:text-soft-sage">
                         Срок действия (часов)
                     </label>
                     <input
@@ -159,10 +159,10 @@ onMounted(() => {
                         type="number"
                         min="1"
                         max="720"
-                        class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                        class="w-full rounded-lg border border-soft-sage bg-canvas px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-sage dark:bg-ink dark:text-canvas"
                         placeholder="168"
                     />
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p class="mt-1 text-xs text-dim dark:text-soft-sage">
                         По умолчанию 7 дней (168 часов). Максимум 720 часов (30 дней).
                     </p>
                 </div>
@@ -170,28 +170,28 @@ onMounted(() => {
                 <button
                     type="button"
                     :disabled="generating"
-                    class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+                    class="w-full rounded-lg primary-button px-4 py-2 text-sm font-medium transition"
                     @click="generateInvitation"
                 >
                     {{ generating ? 'Создание...' : 'Сгенерировать ссылку' }}
                 </button>
 
-                <p v-if="error" class="mt-2 text-sm text-red-600 dark:text-red-400">
+                <p v-if="error" class="mt-2 text-sm text-primary dark:text-soft-sage">
                     {{ error }}
                 </p>
             </div>
 
             <!-- Invitations list -->
             <div>
-                <h3 class="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                <h3 class="mb-3 text-sm font-semibold text-ink dark:text-canvas">
                     Активные приглашения
                 </h3>
 
-                <div v-if="loading" class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                <div v-if="loading" class="py-4 text-center text-sm text-dim dark:text-soft-sage">
                     Загрузка...
                 </div>
 
-                <div v-else-if="invitations.length === 0" class="py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                <div v-else-if="invitations.length === 0" class="py-4 text-center text-sm text-dim dark:text-soft-sage">
                     Нет активных приглашений
                 </div>
 
@@ -199,13 +199,13 @@ onMounted(() => {
                     <li
                         v-for="invitation in invitations"
                         :key="invitation.id"
-                        class="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
+                        class="rounded-lg border border-line p-3 dark:border-primary"
                     >
                         <div class="mb-2 min-w-0">
-                            <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                            <p class="truncate text-xs text-dim dark:text-soft-sage">
                                 {{ invitation.url }}
                             </p>
-                            <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                            <p class="mt-1 text-xs text-dim dark:text-dim">
                                 Создана: {{ formatCreatedAt(invitation.created_at) }}
                                 &middot;
                                 Истекает: {{ formatExpiresAt(invitation.expires_at) }}
@@ -213,7 +213,7 @@ onMounted(() => {
                         </div>
                         <button
                             type="button"
-                            class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700"
+                            class="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-card transition hover:bg-primary"
                             @click="copyLink(invitation.url)"
                         >
                             Скопировать ссылку
@@ -231,8 +231,8 @@ onMounted(() => {
                 <div
                     class="rounded-xl px-4 py-3 text-sm font-medium shadow-lg"
                     :class="type === 'error'
-                        ? 'bg-red-600 text-white'
-                        : 'bg-gray-900 text-white dark:bg-gray-700'"
+                        ? 'bg-primary text-card'
+                        : 'bg-ink text-card dark:bg-primary'"
                 >
                     {{ toastMessage }}
                 </div>

@@ -24,7 +24,7 @@ defineEmits(['cancel']);
 
         <button
             type="button"
-            class="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full text-gray-400 transition hover:bg-gray-200 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200 cursor-pointer"
+            class="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full text-dim transition hover:bg-pale hover:text-ink dark:hover:bg-ink dark:hover:text-pale cursor-pointer"
             aria-label="Отменить ответ"
             @click="$emit('cancel')"
         >
