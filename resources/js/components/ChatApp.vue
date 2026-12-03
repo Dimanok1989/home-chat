@@ -76,7 +76,11 @@ const pendingDirectUser = ref(null);
 const callActive = ref(false);
 const callPeerUser = ref(null);
 const incomingCallOffer = ref(null);
-const callSignal = ref(null);
+const callSignals = ref([]);
+const callInstance = ref(0);
+const callRoomId = computed(() => rooms.value.find((room) =>
+    room.type === 'direct' && Number(room.peer?.id) === Number(callPeerUser.value?.id)
+)?.id ?? null);
 const incomingCallNotification = ref(null); // { peer } or null — shown in sidebar
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
@@ -886,7 +890,7 @@ function restorePendingCall() {
         if (!raw) return null;
 
         const parsed = JSON.parse(raw);
-        if (!parsed?.offer?.caller_user_id || !parsed?.peer?.id) {
+        if (!parsed?.offer?.caller_user_id || !parsed?.peer?.id || !(parsed.expiresAt > Date.now())) {
             sessionStorage.removeItem('pending_call');
             return null;
         }
@@ -899,21 +903,12 @@ function restorePendingCall() {
 
 function handleIncomingCallSignal(data) {
     const callerId = Number(data.caller_user_id);
-    console.log('[ChatApp] handleIncomingCallSignal: получен сигнал type:', data.type, 'caller:', callerId, 'callActive:', callActive.value);
+    if (!callerId) return;
 
-    if (!callerId) {
-        console.warn('[ChatApp] handleIncomingCallSignal: нет callerId, игнорируем');
-        return;
-    }
-
-    // During an active call, handle signals based on type
     if (callActive.value) {
-        console.log('[ChatApp] handleIncomingCallSignal: активный звонок, peer:', callPeerUser.value?.id, 'тип сигнала:', data.type);
-        // If a new 'offer' arrives from a different user while we're in a call,
-        // send a 'busy' response so the third user's call ends immediately
-        // with the reason "Пользователь сейчас разговаривает".
-        if (data.type === 'offer' && callerId !== Number(callPeerUser.value?.id)) {
-            console.log('[ChatApp] handleIncomingCallSignal: offer от другого пользователя, отправляем busy');
+        if (callerId === Number(callPeerUser.value?.id)) {
+            callSignals.value.push(data);
+        } else if (data.type === 'offer' && !data.restart) {
             fetch('/api/call/signal', {
                 method: 'POST',
                 headers: {
@@ -925,69 +920,57 @@ function handleIncomingCallSignal(data) {
                 body: JSON.stringify({
                     target_user_id: callerId,
                     type: 'hangup',
-                    payload: { reason: 'busy' },
+                    payload: { reason: 'busy', call_id: data.call_id },
                 }),
-            }).then((res) => {
-                console.log('[ChatApp] handleIncomingCallSignal: busy отправлен, status:', res.status);
-            }).catch((err) => {
-                console.error('[ChatApp] Failed to send busy signal:', err);
-            });
-            return;
+            }).catch((error) => console.warn('[ChatApp] Failed to send busy signal:', error.name));
         }
-
-        // Forward all other signals to ChatCall
-        console.log('[ChatApp] handleIncomingCallSignal: пересылка сигнала в ChatCall:', data.type);
-        callSignal.value = { ...data, _ts: Date.now() };
         return;
     }
 
-    // Only process 'offer' when no active call
-    if (data.type !== 'offer') {
-        console.log('[ChatApp] handleIncomingCallSignal: нет активного звонка и тип не offer, игнорируем');
-        return;
-    }
+    if (data.type !== 'offer' || data.restart) return;
 
-    console.log('[ChatApp] handleIncomingCallSignal: входящий offer, caller:', callerId, 'sdp length:', data.sdp?.length);
+    const peer = findPeerUser(callerId) ?? {
+        id: callerId,
+        display_name: `User #${callerId}`,
+        has_avatar: false,
+        avatar_url: null,
+        initial: '?',
+    };
+    callSignals.value = [];
+    callPeerUser.value = peer;
+    replaceIncomingOffer(data);
+    callActive.value = true;
+    history.pushState({ call: true }, '', '/call');
 
-    let peer = findPeerUser(callerId);
-
-    if (!peer) {
-        console.log('[ChatApp] handleIncomingCallSignal: peer не найден в комнатах, создаём временный');
-        peer = {
-            id: callerId,
-            display_name: `User #${callerId}`,
-            has_avatar: false,
-            avatar_url: null,
-            initial: '?',
-        };
-    }
-
-    // Show incoming call notification in the sidebar instead of immediately going full-screen
     incomingCallNotification.value = { peer };
-
-    // Also show a toast notification
     showToastInfo(`Входящий звонок от ${peer.display_name}`);
-
-    // Browser notification
     browserNotify.show('Входящий звонок', {
         body: `${peer.display_name} звонит вам`,
         tag: 'incoming-call',
     });
+}
 
-    incomingCallOffer.value = data;
-    callPeerUser.value = peer;
-    callActive.value = true;
-    history.pushState({ call: true }, '', '/call');
-
-    // Persist incoming call in sessionStorage so it survives page reload
+function replaceIncomingOffer(offer) {
+    incomingCallOffer.value = offer;
+    callSignals.value = callSignals.value.filter((signal) => signal !== offer && signal.call_id === offer.call_id);
+    callInstance.value++;
     try {
         sessionStorage.setItem('pending_call', JSON.stringify({
-            offer: data,
-            peer: peer,
+            offer,
+            peer: callPeerUser.value,
+            expiresAt: Date.now() + 45000,
         }));
-        console.log('[ChatApp] handleIncomingCallSignal: звонок сохранён в sessionStorage');
-    } catch (e) {
-        console.warn('[ChatApp] handleIncomingCallSignal: не удалось сохранить в sessionStorage:', e);
+    } catch {
+        // The current call can continue without session storage.
+    }
+}
+
+function clearPendingCall() {
+    incomingCallNotification.value = null;
+    try {
+        sessionStorage.removeItem('pending_call');
+    } catch {
+        // The current call can continue without session storage.
     }
 }
 
@@ -1093,6 +1076,7 @@ function startCall() {
         return;
     }
 
+    callSignals.value = [];
     incomingCallOffer.value = null;
     callPeerUser.value = activeRoom.value.peer;
     callActive.value = true;
@@ -1103,14 +1087,8 @@ function endCall() {
     callActive.value = false;
     callPeerUser.value = null;
     incomingCallOffer.value = null;
-    incomingCallNotification.value = null;
-
-    // Clear persisted call state
-    try {
-        sessionStorage.removeItem('pending_call');
-    } catch {
-        // non-critical
-    }
+    callSignals.value = [];
+    clearPendingCall();
 
     if (window.location.pathname === '/call') {
         if (activeRoomId.value) {
@@ -1945,7 +1923,7 @@ onMounted(async () => {
         // Check for a pending call that survived page reload
         const pendingCall = restorePendingCall();
 
-        if (pendingCall) {
+        if (pendingCall && !callActive.value) {
             // Restore the incoming call UI
             incomingCallOffer.value = pendingCall.offer;
             callPeerUser.value = pendingCall.peer;
@@ -2137,13 +2115,16 @@ onUnmounted(() => {
             class="fixed inset-0 z-50"
         >
             <ChatCall
-                :room-id="activeRoomId"
+                :key="callInstance"
+                :room-id="callRoomId"
                 :peer-user="callPeerUser"
                 :current-user-id="currentUserId"
                 :incoming-offer="incomingCallOffer"
-                :signal="callSignal"
+                :signals="callSignals"
                 :online="roomOnline[activeRoomId] ?? false"
                 @end-call="endCall"
+                @clear-pending="clearPendingCall"
+                @replace-offer="replaceIncomingOffer"
             />
         </div>
 

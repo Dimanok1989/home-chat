@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
         ->name('chat.files.show');
     Route::get('/api/chat/link-previews/{linkPreview}/image/{token}', [LinkPreviewImageController::class, 'show'])
         ->name('chat.link-previews.image');
+    Route::get('/api/call/ice', [CallController::class, 'ice']);
     Route::post('/api/call/signal', [CallController::class, 'signal']);
     Route::post('/api/call/history', [CallController::class, 'history']);
 });

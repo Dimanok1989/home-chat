@@ -15,8 +15,11 @@ if [ -f "$PRESENCE_CHANNEL" ]; then
     echo "Patched presence-channel.js"
 fi
 
-# Substitute environment variables in the config file
-envsubst < /app/laravel-echo-server.json > /tmp/laravel-echo-server.json
-mv /tmp/laravel-echo-server.json /app/laravel-echo-server.json
+# Runtime config and lock live on tmpfs (see docker-compose-prod.yml), not in the image layer.
+CONFIG_DIR=/tmp/laravel-echo-server
+mkdir -p "$CONFIG_DIR"
+envsubst < /app/laravel-echo-server.json > "$CONFIG_DIR/laravel-echo-server.json"
+rm -f "$CONFIG_DIR/laravel-echo-server.lock"
 
-exec laravel-echo-server start
+cd "$CONFIG_DIR"
+exec laravel-echo-server start --force

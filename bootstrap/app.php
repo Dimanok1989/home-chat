@@ -15,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // Preserve the line endings of browser-generated SDP.
+        $middleware->trimStrings(except: [
+            fn (Request $request) => $request->is('api/call/signal'),
+        ]);
+
         // Trust outer reverse proxy (TLS terminates at host nginx)
         $middleware->trustProxies(
             at: '*',

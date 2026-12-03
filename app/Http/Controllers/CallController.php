@@ -18,35 +18,51 @@ class CallController extends Controller
     use BroadcastsChatRoomCreated;
     use BroadcastsUnreadCount;
 
+    public function ice(Request $request): JsonResponse
+    {
+        $iceServers = [
+            ['urls' => 'stun:stun.l.google.com:19302'],
+        ];
+        $urls = array_values(array_filter(array_map('trim', explode(',', (string) config('calls.turn_urls')))));
+        $secret = (string) config('calls.turn_secret');
+
+        if ($urls !== [] && $secret !== '') {
+            $username = (now()->timestamp + 86400).':'.$request->user()->id;
+            $iceServers[] = [
+                'urls' => $urls,
+                'username' => $username,
+                'credential' => base64_encode(hash_hmac('sha1', $username, $secret, true)),
+            ];
+        }
+
+        return response()->json(['iceServers' => $iceServers])->header('Cache-Control', 'private, no-store');
+    }
+
     public function signal(Request $request): JsonResponse
     {
         $data = $request->validate([
             'target_user_id' => 'required|integer|exists:users,id',
             'type' => 'required|string|in:offer,answer,ice-candidate,hangup,camera-state',
-            'payload' => 'required|array',
+            'payload' => 'required|array:call_id,sdp,video,restart,candidate,reason,enabled',
+            'payload.call_id' => 'sometimes|uuid',
+            'payload.sdp' => 'required_if:type,offer,answer|string|max:65536',
+            'payload.video' => 'sometimes|boolean',
+            'payload.restart' => 'sometimes|boolean',
+            'payload.candidate' => 'required_if:type,ice-candidate|array:candidate,sdpMid,sdpMLineIndex,usernameFragment',
+            'payload.candidate.candidate' => 'required_with:payload.candidate|string|max:4096',
+            'payload.candidate.sdpMid' => 'nullable|string|max:256',
+            'payload.candidate.sdpMLineIndex' => 'nullable|integer|min:0|max:65535',
+            'payload.candidate.usernameFragment' => 'nullable|string|max:256',
+            'payload.reason' => 'sometimes|string|in:ended,rejected,busy,timeout,connection,signal,media,unsupported',
+            'payload.enabled' => 'required_if:type,camera-state|boolean',
         ]);
-
-        $callerId = (int) $request->user()->id;
-        $targetUserId = (int) $data['target_user_id'];
-        $type = $data['type'];
-
-        \Illuminate\Support\Facades\Log::debug('[CallController] signal', [
-            'caller' => $callerId,
-            'target' => $targetUserId,
-            'type' => $type,
-            'payload_keys' => array_keys($data['payload']),
-            'has_sdp' => isset($data['payload']['sdp']),
-            'sdp_length' => isset($data['payload']['sdp']) ? strlen($data['payload']['sdp']) : null,
-        ]);
-
-        $targetUser = User::query()->findOrFail($targetUserId);
 
         $payload = array_merge($data['payload'], [
-            'type' => $type,
-            'caller_user_id' => $callerId,
+            'type' => $data['type'],
+            'caller_user_id' => (int) $request->user()->id,
         ]);
 
-        broadcast(new CallSignal((int) $targetUser->id, $payload));
+        broadcast(new CallSignal((int) $data['target_user_id'], $payload));
 
         return response()->json(['status' => 'ok']);
     }
