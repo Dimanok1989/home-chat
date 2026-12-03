@@ -61,7 +61,7 @@ class User extends Authenticatable
             return null;
         }
 
-        return route('users.avatar', $this).'?v='.($this->updated_at?->timestamp ?? 0);
+        return route('users.avatar', ['user' => $this, 'v' => basename($this->avatar_path)]);
     }
 
     /**

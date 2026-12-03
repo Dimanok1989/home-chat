@@ -1005,7 +1005,7 @@ function handleProfileUpdated(payload) {
             room.title = payload.display_name;
         }
 
-        const memberIndex = room.members?.findIndex((member) => member.id === userId) ?? -1;
+        const memberIndex = room.members?.findIndex((member) => Number(member.id) === userId) ?? -1;
         if (memberIndex >= 0) room.members[memberIndex] = peer;
 
         if (Number(room.last_message?.user_id) === userId) {
@@ -1027,11 +1027,19 @@ function handleProfileUpdated(payload) {
         }
     }
 
-    if (Number(activeRoomId.value) > 0) {
-        for (const message of messages.value) {
-            if (Number(message.user_id) === userId) {
-                message.user_name = payload.name;
-            }
+    if (Number(pendingDirectUser.value?.id) === userId) {
+        pendingDirectUser.value = { ...pendingDirectUser.value, ...peer };
+    }
+
+    if (Number(callPeerUser.value?.id) === userId) {
+        callPeerUser.value = { ...callPeerUser.value, ...peer };
+    }
+
+    for (const message of messages.value) {
+        if (Number(message.user_id) === userId) {
+            message.user_name = payload.name;
+            message.user_avatar_url = peer.avatar_url;
+            message.user_initial = peer.initial;
         }
     }
 }
@@ -1233,7 +1241,6 @@ function subscribeRoomPresence(roomId) {
         .listen('.MessageSent', handleMessageSent)
         .listen('.MessageDeleted', handleMessageDeleted)
         .listen('.MessagesRead', handleMessagesRead)
-        .listen('.ProfileUpdated', handleProfileUpdated)
         .listen('.GroupSettingsUpdated', applyGroupSettings)
         .listen('.MessageLinkPreviewReady', handleMessageLinkPreviewReady)
         .error((err) => {
@@ -2173,6 +2180,11 @@ onMounted(async () => {
 
     try {
         subscribeUserChannel();
+        window.Echo.private('chat.profiles')
+            .listen('.ProfileUpdated', handleProfileUpdated)
+            .error((err) => {
+                console.error('Echo profiles channel error', err);
+            });
         await loadRooms();
 
         // Check for a pending call that survived page reload
@@ -2223,6 +2235,7 @@ onUnmounted(() => {
     stopTyping();
     clearPeerTyping();
     leaveUserChannel();
+    window.Echo.leave('chat.profiles');
     leaveAllRoomChannels();
 });
 </script>

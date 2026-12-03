@@ -165,10 +165,14 @@ export function parseRegistrationMessage(body) {
 }
 
 export function buildMessagePreview(message) {
-    const body = message?.body;
+    let body = message?.body;
     const attachments = message?.attachments ?? [];
 
     if (body) {
+        if (isSystemMessage(message)) {
+            body = body.replace(/\[\[((?:(?!\]\]).)+?)\|[0-9]+\]\]/gs, '$1');
+        }
+
         return body.length > 80 ? `${body.slice(0, 80)}…` : body;
     }
 

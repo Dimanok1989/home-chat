@@ -2,10 +2,9 @@
 
 namespace App\Events;
 
-use App\Models\ChatRoom;
 use App\Models\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -19,22 +18,11 @@ class ProfileUpdated implements ShouldBroadcastNow
     ) {}
 
     /**
-     * @return array<int, PresenceChannel>
+     * @return array<int, PrivateChannel>
      */
     public function broadcastOn(): array
     {
-        $roomIds = $this->user->chatRooms()->pluck('chat_rooms.id');
-
-        ChatRoom::query()
-            ->global()
-            ->pluck('id')
-            ->each(fn (int $id) => $roomIds->push($id));
-
-        return $roomIds
-            ->unique()
-            ->values()
-            ->map(fn (int $id) => new PresenceChannel('chat.room.'.$id))
-            ->all();
+        return [new PrivateChannel('chat.profiles')];
     }
 
     public function broadcastAs(): string

@@ -121,7 +121,7 @@ function handleStartDirectToRegUser() {
         <div
             v-if="isSystemMessage(message)"
             :title="formatDateTime(message.created_at)"
-            class="max-w-[85%] cursor-default rounded-3xl bg-surface px-5 py-3 text-center text-sm text-ink dark:bg-primary/30 dark:text-pale"
+            class="max-w-[85%] cursor-default rounded-3xl bg-surface/65 px-5 py-3 text-center text-sm text-ink dark:bg-primary/20 dark:text-pale"
         >
             <ChatMessageAttachments
                 v-if="message.attachments?.length"

@@ -267,22 +267,51 @@ function closeEditProfile() {
     editProfileError.value = '';
 }
 
+async function resizeProfileAvatar(file) {
+    try {
+        const image = await createImageBitmap(file);
+        const canvas = document.createElement('canvas');
+
+        try {
+            const scale = Math.min(1, 512 / Math.max(image.width, image.height));
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const context = canvas.getContext('2d', { alpha: false });
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        } finally {
+            image.close();
+        }
+
+        const avatar = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+        if (avatar?.type === 'image/jpeg') {
+            return avatar;
+        }
+    } catch {
+        // Show the same message for decoding and encoding errors.
+    }
+
+    throw new Error('Не удалось обработать фото. Выберите другое изображение.');
+}
+
 async function saveProfile({ name, avatar, remove_avatar }) {
     savingProfile.value = true;
     editProfileError.value = '';
 
-    const formData = new FormData();
-    formData.append('name', name);
-
-    if (avatar) {
-        formData.append('avatar', avatar);
-    }
-
-    if (remove_avatar) {
-        formData.append('remove_avatar', '1');
-    }
-
     try {
+        const formData = new FormData();
+        formData.append('name', name);
+
+        if (avatar) {
+            formData.append('avatar', await resizeProfileAvatar(avatar), 'avatar.jpg');
+        }
+
+        if (remove_avatar) {
+            formData.append('remove_avatar', '1');
+        }
+
         const response = await fetch('/api/profile', {
             method: 'POST',
             headers: {
@@ -292,6 +321,10 @@ async function saveProfile({ name, avatar, remove_avatar }) {
             credentials: 'same-origin',
             body: formData,
         });
+
+        if (response.status === 413) {
+            throw new Error('Размер запроса превышает лимит сервера.');
+        }
 
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));

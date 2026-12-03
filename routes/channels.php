@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Broadcast;
 
 Broadcast::routes(['middleware' => ['web', 'auth']]);
 
+Broadcast::channel('chat.profiles', fn ($user) => true);
+
 Broadcast::channel('chat.user.{userId}', function ($user, $userId) {
     return (int) $user->id === (int) $userId;
 });

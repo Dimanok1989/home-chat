@@ -102,6 +102,10 @@ class Message extends Model
         $hasAttachments = $message->attachments->isNotEmpty();
         $body = $message->body;
 
+        if ($body !== null && $message->user_id === null) {
+            $body = preg_replace('/\[\[((?:(?!\]\]).)+?)\|[0-9]+\]\]/s', '$1', $body);
+        }
+
         if (($body === null || $body === '') && $hasAttachments) {
             $firstAttachment = $message->attachments->first();
             $count = $message->attachments->count();
