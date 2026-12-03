@@ -1859,7 +1859,7 @@ function showContextMenu(event, payload) {
     contextMenu.value = {
         x: event.clientX,
         y: event.clientY,
-        imageUrl: payload?.imageUrl ?? null,
+        image: payload?.image ?? null,
         messageId: message?.id ?? null,
         message,
         canDelete: Boolean(message?.is_mine && !message?.is_system),
@@ -1879,7 +1879,7 @@ function showContextMenuFromViewer(event, image) {
             body: null,
             attachments: [{ url: image.url }],
         },
-        imageUrl: image.url,
+        image,
     });
 }
 
@@ -2047,6 +2047,17 @@ async function confirmDeleteMessage() {
         notifyError(err.message, 'Ошибка удаления');
         deleteConfirm.value.deleting = false;
     }
+}
+
+function saveImage(image) {
+    hideAllContextMenus();
+
+    const link = document.createElement('a');
+    link.href = image.download_url ?? image.url;
+    link.download = image.original_name ?? '';
+    document.body.append(link);
+    link.click();
+    link.remove();
 }
 
 async function copyImageToClipboard(url) {
@@ -2482,6 +2493,7 @@ onUnmounted(() => {
             <ChatImageContextMenu
                 :context-menu="contextMenu"
                 @copy="copyImageToClipboard"
+                @save="saveImage"
                 @delete="deleteMessage"
                 @reply="replyToMessage"
             />

@@ -51,7 +51,7 @@ function handleImageContextMenu(event, attachment) {
     event.stopPropagation();
     emit('showContextMenu', event, {
         message: props.message,
-        imageUrl: attachment.url,
+        image: attachment,
     });
 }
 
@@ -62,7 +62,6 @@ function handleMessageContextMenu(event) {
 
     emit('showContextMenu', event, {
         message: props.message,
-        imageUrl: null,
     });
 }
 

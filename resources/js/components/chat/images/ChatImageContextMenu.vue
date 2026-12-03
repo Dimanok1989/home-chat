@@ -3,6 +3,7 @@ import { nextTick, ref, watch } from 'vue';
 import ChatImageContextMenuCopyItem from './menu/ChatImageContextMenuCopyItem.vue';
 import ChatImageContextMenuDeleteItem from './menu/ChatImageContextMenuDeleteItem.vue';
 import ChatImageContextMenuReplyItem from './menu/ChatImageContextMenuReplyItem.vue';
+import ChatImageContextMenuSaveItem from './menu/ChatImageContextMenuSaveItem.vue';
 
 const props = defineProps({
     contextMenu: {
@@ -11,7 +12,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['copy', 'delete', 'reply']);
+const emit = defineEmits(['copy', 'delete', 'reply', 'save']);
 
 const menuRef = ref(null);
 const menuStyle = ref({ left: '0px', top: '0px', visibility: 'hidden' });
@@ -72,17 +73,22 @@ watch(() => props.contextMenu, async (menu) => {
         />
 
         <hr
-            v-if="contextMenu.canReply && (contextMenu.imageUrl || contextMenu.canDelete)"
+            v-if="contextMenu.canReply && (contextMenu.image?.url || contextMenu.canDelete)"
             class="my-1 border-t border-line dark:border-primary"
         />
 
         <ChatImageContextMenuCopyItem
-            v-if="contextMenu.imageUrl"
-            @click="emit('copy', contextMenu.imageUrl)"
+            v-if="contextMenu.image?.url"
+            @click="emit('copy', contextMenu.image.url)"
+        />
+
+        <ChatImageContextMenuSaveItem
+            v-if="contextMenu.image?.url"
+            @click="emit('save', contextMenu.image)"
         />
 
         <hr
-            v-if="contextMenu.imageUrl && contextMenu.canDelete"
+            v-if="contextMenu.image?.url && contextMenu.canDelete"
             class="my-1 border-t border-line dark:border-primary"
         />
 
