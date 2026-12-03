@@ -44,7 +44,7 @@ class Message extends Model
 
     public function attachments(): HasMany
     {
-        return $this->hasMany(MessageAttachment::class);
+        return $this->hasMany(MessageAttachment::class)->orderBy('id');
     }
 
     public function replyTo(): BelongsTo
@@ -102,7 +102,17 @@ class Message extends Model
         $body = $message->body;
 
         if (($body === null || $body === '') && $hasAttachments) {
-            $preview = 'Изображение';
+            $firstAttachment = $message->attachments->first();
+            $count = $message->attachments->count();
+
+            if ($count === 1) {
+                $preview = $firstAttachment->isImage() ? 'Фото' : $firstAttachment->original_name;
+            } else {
+                $label = $message->attachments->every(fn (MessageAttachment $item) => $item->isImage())
+                    ? 'Фото'
+                    : 'Вложения';
+                $preview = $label.' · '.$count;
+            }
         } elseif ($body !== null && $body !== '') {
             $preview = mb_strlen($body) > 80 ? mb_substr($body, 0, 80).'…' : $body;
         } else {

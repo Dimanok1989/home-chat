@@ -6,16 +6,18 @@ use App\Events\MessageDeleted;
 use App\Events\MessageSent;
 use App\Jobs\FetchLinkPreview;
 use App\Models\ChatRoom;
-use App\Support\BroadcastsChatRoomCreated;
-use App\Support\BroadcastsUnreadCount;
-use App\Support\MessageUrlExtractor;
+use App\Models\ChatUpload;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\User;
+use App\Support\BroadcastsChatRoomCreated;
+use App\Support\BroadcastsUnreadCount;
+use App\Support\MessageUrlExtractor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -139,6 +141,8 @@ class MessageController extends Controller
             'user_id' => ['nullable', 'integer', 'exists:users,id', 'required_without:room_id'],
             'body' => ['nullable', 'string', 'max:1000'],
             'image' => ['nullable', 'image', 'max:5120'],
+            'upload_ids' => ['sometimes', 'array', 'list', 'max:'.ChatUpload::MAX_ATTACHMENTS],
+            'upload_ids.*' => ['required', 'uuid', 'distinct:ignore_case'],
             'reply_to_id' => ['nullable', 'integer', 'exists:messages,id'],
         ]);
 
@@ -172,9 +176,11 @@ class MessageController extends Controller
         $body = isset($validated['body']) ? trim($validated['body']) : '';
         $hasImage = $request->hasFile('image');
 
-        if ($body === '' && ! $hasImage) {
+        $uploadIds = $validated['upload_ids'] ?? [];
+
+        if ($body === '' && ! $hasImage && $uploadIds === []) {
             throw ValidationException::withMessages([
-                'body' => ['Укажите текст сообщения или прикрепите изображение.'],
+                'body' => ['Укажите текст сообщения или прикрепите файл.'],
             ]);
         }
 
@@ -197,13 +203,15 @@ class MessageController extends Controller
         $currentUserId = $user->id;
         $wasFirstMessage = $room->last_message_at === null;
 
-        $message = DB::transaction(function () use ($body, $hasImage, $request, $currentUserId, $room, $replyToId) {
+        $message = DB::transaction(function () use ($body, $hasImage, $request, $currentUserId, $room, $replyToId, $uploadIds) {
             $message = Message::query()->create([
                 'user_id' => $currentUserId,
                 'chat_room_id' => $room->id,
                 'reply_to_id' => $replyToId,
                 'body' => $body !== '' ? $body : null,
             ]);
+
+            $this->attachUploads($message, $currentUserId, $uploadIds);
 
             if ($hasImage) {
                 $file = $request->file('image');
@@ -213,6 +221,8 @@ class MessageController extends Controller
                     Str::uuid().'.'.$extension,
                     'local',
                 );
+
+                abort_unless($path, 507, 'Не удалось сохранить изображение.');
 
                 $message->attachments()->create([
                     'disk' => 'local',
@@ -233,7 +243,7 @@ class MessageController extends Controller
         broadcast(new MessageSent($message));
 
         if (
-            ! $hasImage
+            $message->attachments->isEmpty()
             && MessageUrlExtractor::singleUrl($message->body) !== null
         ) {
             FetchLinkPreview::dispatch($message->id);
@@ -336,26 +346,56 @@ class MessageController extends Controller
             'is_system' => $userName === null,
             'reply_to' => $message->replyToPayload(),
             'attachments' => $message->attachments->map(
-                fn (MessageAttachment $attachment) => $this->formatAttachment($attachment),
+                fn (MessageAttachment $attachment) => $attachment->toApiArray(),
             )->values()->all(),
             'link_preview' => $message->linkPreview?->toApiArray(),
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function formatAttachment(MessageAttachment $attachment): array
+    private function attachUploads(Message $message, int $userId, array $ids): void
     {
-        $attachment->ensureValidToken();
+        if ($ids === []) {
+            return;
+        }
 
-        return [
-            'id' => $attachment->id,
-            'url' => $attachment->url(),
-            'mime_type' => $attachment->mime_type,
-            'original_name' => $attachment->original_name,
-            'message_id' => $attachment->message_id,
-            'created_at' => $attachment->created_at?->toIso8601String(),
-        ];
+        $uploads = ChatUpload::query()->where('user_id', $userId)
+            ->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        $disk = Storage::disk('local');
+
+        foreach ($ids as $id) {
+            $upload = $uploads->get($id);
+
+            if ($upload === null || $upload->expires_at->isPast() || ! $disk->exists($upload->path())) {
+                throw ValidationException::withMessages(['upload_ids' => 'Загрузка файла недоступна.']);
+            }
+
+            $path = $disk->path($upload->path());
+            $stream = fopen($path, 'rb');
+            abort_unless($stream, 422, 'Загрузка файла недоступна.');
+
+            try {
+                abort_unless(flock($stream, LOCK_SH), 503);
+                if (fstat($stream)['size'] !== $upload->size) {
+                    throw ValidationException::withMessages(['upload_ids' => 'Файл ещё не загружен полностью.']);
+                }
+
+                $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
+            } finally {
+                fclose($stream);
+            }
+
+            // Keep the completed file in place so a database rollback leaves it available for retry.
+            $message->attachments()->create([
+                'disk' => 'local',
+                'path' => $upload->path(),
+                'original_name' => $upload->original_name,
+                'mime_type' => $mime ?: 'application/octet-stream',
+                'size' => $upload->size,
+                'access_token' => Str::random(64),
+                'token_expires_at' => now()->addDay(),
+            ]);
+
+            $upload->delete();
+        }
     }
 }

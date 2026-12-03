@@ -52,14 +52,7 @@ class MessageSent implements ShouldBroadcastNow
             'is_system' => $this->message->user?->name === null,
             'reply_to' => $this->message->replyToPayload(),
             'attachments' => $this->message->attachments->map(
-                fn (MessageAttachment $attachment) => [
-                    'id' => $attachment->id,
-                    'url' => $attachment->url(),
-                    'mime_type' => $attachment->mime_type,
-                    'original_name' => $attachment->original_name,
-                    'message_id' => $attachment->message_id,
-                    'created_at' => $attachment->created_at?->toIso8601String(),
-                ],
+                fn (MessageAttachment $attachment) => $attachment->toApiArray(),
             )->values()->all(),
             'link_preview' => $this->message->linkPreview?->toApiArray(),
         ];

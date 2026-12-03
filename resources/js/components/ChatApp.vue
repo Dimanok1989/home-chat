@@ -13,7 +13,8 @@ import ChatRoomContextMenu from './chat/sidebar/ChatRoomContextMenu.vue';
 import ChatImageViewer from './chat/images/ChatImageViewer.vue';
 import ChatMessageInput from './chat/messages/ChatMessageInput.vue';
 import ChatMessageList from './chat/messages/ChatMessageList.vue';
-import ChatSendImageModal from './chat/images/ChatSendImageModal.vue';
+import ChatSendAttachmentsModal from './chat/images/ChatSendAttachmentsModal.vue';
+import { fileChunks, isChatImage } from '../utils/chatAttachments';
 import ChatGroupDetails from './chat/sidebar/ChatGroupDetails.vue';
 import ChatUserAvatar from './chat/shared/ChatUserAvatar.vue';
 import ChatSidebar from './chat/sidebar/ChatSidebar.vue';
@@ -42,9 +43,9 @@ const appReady = ref(false);
 const messageListRef = ref(null);
 const messageInputRef = ref(null);
 const modalText = ref('');
-const pendingImage = ref(null);
-const pendingPreviewUrl = ref(null);
-const showSendModal = ref(false);
+const pendingAttachments = ref([]);
+const uploadProgress = ref(null);
+let attachmentSendController = null;
 const viewerOpen = ref(false);
 const viewerIndex = ref(0);
 const contextMenu = ref(null);
@@ -181,6 +182,11 @@ function applyGroupSettings(settings) {
 }
 
 const isChatOpen = computed(() => Boolean(activeRoomId.value || pendingDirectUser.value));
+const composeTarget = computed(() => activeRoomId.value
+    ? `room:${activeRoomId.value}`
+    : `user:${pendingDirectUser.value?.id ?? ''}`);
+
+watch(composeTarget, closeSendModal);
 
 const roomOnline = computed(() => {
     const result = {};
@@ -205,6 +211,8 @@ const allChatImages = computed(() => {
 
     for (const message of messages.value) {
         for (const attachment of message.attachments ?? []) {
+            if (!isChatImage(attachment)) continue;
+
             images.push({
                 ...attachment,
                 message_created_at: message.created_at,
@@ -1442,133 +1450,162 @@ async function sendMessage() {
     }
 }
 
-function openSendModal(file) {
-    if (!file || !file.type.startsWith('image/')) {
-        notifyError('Можно прикрепить только изображение');
+function openSendModal(files) {
+    if (!isChatOpen.value || sending.value || files.length === 0) return;
+
+    if (files.length > 10 || files.some((file) => file.size > 2 * 1024 ** 3)) {
+        notifyError('Можно прикрепить до 10 файлов размером до 2 ГБ каждый.');
         return;
     }
 
     closeSendModal();
-    pendingImage.value = file;
-    pendingPreviewUrl.value = URL.createObjectURL(file);
-    modalText.value = '';
-    showSendModal.value = true;
+    pendingAttachments.value = files.map((file) => ({
+        file,
+        previewUrl: isChatImage({ mime_type: file.type }) ? URL.createObjectURL(file) : null,
+        upload: null,
+        offset: 0,
+    }));
+    modalText.value = newMessage.value;
     error.value = '';
 }
 
 function closeSendModal() {
-    showSendModal.value = false;
-    modalText.value = '';
-    pendingImage.value = null;
+    attachmentSendController?.abort();
 
-    if (pendingPreviewUrl.value) {
-        URL.revokeObjectURL(pendingPreviewUrl.value);
-        pendingPreviewUrl.value = null;
+    for (const item of pendingAttachments.value) {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
     }
+
+    pendingAttachments.value = [];
+    modalText.value = '';
+    uploadProgress.value = null;
 }
 
-async function sendMessageWithImage() {
-    if (!pendingImage.value || sending.value || !isChatOpen.value) {
-        return;
+function removePendingAttachment(index) {
+    const [item] = pendingAttachments.value.splice(index, 1);
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    if (pendingAttachments.value.length === 0) closeSendModal();
+}
+
+async function postChatData(url, body, signal) {
+    const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken };
+    if (!(body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify(body);
     }
+
+    const response = await fetch(url, { method: 'POST', headers, body, signal });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        const error = new Error(parseApiError(data, 'Не удалось отправить вложения.'));
+        error.status = response.status;
+        throw error;
+    }
+
+    return data;
+}
+
+async function uploadAttachment(item, updateProgress, signal) {
+    const { file } = item;
+    if (!item.upload) {
+        item.upload = await postChatData('/api/chat/uploads', { name: file.name, size: file.size }, signal);
+    }
+
+    for (const { offset, blob } of fileChunks(file, item.upload.chunk_size, item.offset)) {
+        const part = new FormData();
+        part.append('offset', String(offset));
+        part.append('chunk', blob, 'chunk');
+
+        for (let attempt = 1; ; attempt += 1) {
+            try {
+                const data = await postChatData(`/api/chat/uploads/${item.upload.id}`, part, signal);
+                item.offset = data.offset;
+                updateProgress();
+                break;
+            } catch (error) {
+                if ([404, 410].includes(error.status)) {
+                    item.upload = null;
+                    item.offset = 0;
+                    updateProgress();
+                }
+
+                if (signal.aborted || attempt === 3 || (error.status && error.status < 500)) throw error;
+            }
+        }
+    }
+
+    return item.upload.id;
+}
+
+async function sendMessageWithAttachments() {
+    if (pendingAttachments.value.length === 0 || sending.value || !isChatOpen.value) return;
+
+    const controller = new AbortController();
+    attachmentSendController = controller;
+    const target = composeTarget.value;
+    const items = [...pendingAttachments.value];
+    const total = items.reduce((sum, item) => sum + item.file.size, 0);
+    const payload = {
+        body: modalText.value.trim(),
+        reply_to_id: replyingTo.value?.id ?? null,
+        ...(activeRoomId.value ? { room_id: activeRoomId.value } : { user_id: pendingDirectUser.value.id }),
+    };
+    const updateProgress = () => {
+        if (controller.signal.aborted) return;
+
+        const uploaded = items.reduce((sum, item) => sum + item.offset, 0);
+        uploadProgress.value = total ? Math.floor(uploaded * 100 / total) : 0;
+    };
 
     sending.value = true;
     error.value = '';
-
-    const formData = new FormData();
-    formData.append('image', pendingImage.value);
-
-    if (activeRoomId.value) {
-        formData.append('room_id', String(activeRoomId.value));
-    } else if (pendingDirectUser.value) {
-        formData.append('user_id', String(pendingDirectUser.value.id));
-    }
-
-    const body = modalText.value.trim();
-
-    if (body) {
-        formData.append('body', body);
-    }
-
-    if (replyingTo.value?.id) {
-        formData.append('reply_to_id', String(replyingTo.value.id));
-    }
+    updateProgress();
 
     try {
-        const response = await fetch('/api/messages', {
-            method: 'POST',
-            headers: {
-                Accept: 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            credentials: 'same-origin',
-            body: formData,
-        });
-
-        if (!response.ok) {
-            const data = await response.json().catch(() => ({}));
-            throw new Error(parseApiError(data, 'Не удалось отправить сообщение'));
+        const uploadIds = [];
+        for (const item of items) {
+            uploadIds.push(await uploadAttachment(item, updateProgress, controller.signal));
         }
 
-        const data = await response.json();
-        activateRoomFromSend(data);
-        appendMessage(data.message);
-        closeSendModal();
-        clearReply();
-    } catch (err) {
-        notifyError(err.message, 'Ошибка отправки');
+        uploadProgress.value = 100;
+        const data = await postChatData('/api/messages', { ...payload, upload_ids: uploadIds }, controller.signal);
+
+        if (target === composeTarget.value) {
+            activateRoomFromSend(data);
+            appendMessage(data.message);
+            newMessage.value = '';
+            clearReply();
+            closeSendModal();
+        }
+    } catch (error) {
+        if (!controller.signal.aborted) {
+            uploadProgress.value = null;
+            notifyError(error.message, 'Ошибка отправки вложений');
+        }
     } finally {
+        attachmentSendController = null;
         sending.value = false;
     }
 }
 
 function handleFileSelect(event) {
-    const file = event.target.files?.[0];
-
-    if (file) {
-        openSendModal(file);
-    }
-
+    openSendModal(Array.from(event.target.files ?? []));
     event.target.value = '';
 }
 
-function extractImageFromDataTransfer(dataTransfer) {
-    if (!dataTransfer) {
-        return null;
-    }
-
-    const items = dataTransfer.items;
-
-    if (items) {
-        for (const item of items) {
-            if (item.kind === 'file' && item.type.startsWith('image/')) {
-                return item.getAsFile();
-            }
-        }
-    }
-
-    const file = dataTransfer.files?.[0];
-
-    if (file?.type.startsWith('image/')) {
-        return file;
-    }
-
-    return null;
-}
-
 function handlePaste(event) {
-    const file = extractImageFromDataTransfer(event.clipboardData);
+    if (!isChatOpen.value || sending.value || pendingAttachments.value.length) return;
 
-    if (!file) {
-        return;
-    }
+    const files = Array.from(event.clipboardData?.files ?? []);
+    if (files.length === 0) return;
 
     event.preventDefault();
-    openSendModal(file);
+    openSendModal(files);
 }
 
 function handleDragOver(event) {
-    if (extractImageFromDataTransfer(event.dataTransfer)) {
+    if (!sending.value && Array.from(event.dataTransfer?.types ?? []).includes('Files')) {
         event.preventDefault();
         isDragging.value = true;
     }
@@ -1581,14 +1618,9 @@ function handleDragLeave(event) {
 }
 
 function handleDrop(event) {
-    const file = extractImageFromDataTransfer(event.dataTransfer);
-
     event.preventDefault();
     isDragging.value = false;
-
-    if (file) {
-        openSendModal(file);
-    }
+    openSendModal(Array.from(event.dataTransfer?.files ?? []));
 }
 
 function openViewer(attachment) {
@@ -2138,6 +2170,7 @@ onUnmounted(() => {
                     <ChatMessageList
                         ref="messageListRef"
                         :messages="messages"
+                        :show-avatars="activeRoom?.type !== 'direct'"
                         :loading-older="loadingOlder"
                         :loading="!initialLoadDone"
                         :highlighted-message-id="highlightedMessageId"
@@ -2235,13 +2268,17 @@ onUnmounted(() => {
                 @confirm="confirmDeleteRoom"
             />
 
-            <ChatSendImageModal
-                :show="showSendModal"
-                :preview-url="pendingPreviewUrl"
+            <ChatSendAttachmentsModal
+                v-if="pendingAttachments.length"
+                :items="pendingAttachments"
                 :text="modalText"
                 :sending="sending"
+                :progress="uploadProgress"
+                :publishing="uploadProgress === 100"
+                :error="error"
                 @close="closeSendModal"
-                @send="sendMessageWithImage"
+                @remove="removePendingAttachment"
+                @send="sendMessageWithAttachments"
                 @update:text="modalText = $event"
             />
 

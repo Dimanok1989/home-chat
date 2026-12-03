@@ -1,62 +1,38 @@
 <script setup>
-defineProps({
-    preview: {
-        type: Object,
-        required: true,
-    },
-    isMine: {
-        type: Boolean,
-        default: false,
-    },
+import { computed, ref, watch } from 'vue';
+
+const props = defineProps({
+    preview: { type: Object, required: true },
+    isMine: { type: Boolean, default: false },
+});
+
+const imageFailed = ref(false);
+watch(() => props.preview.image_url, () => { imageFailed.value = false; });
+
+const hostname = computed(() => {
+    try {
+        return new URL(props.preview.url).hostname.replace(/^www\./, '');
+    } catch {
+        return props.preview.url;
+    }
 });
 </script>
 
 <template>
-    <a
-        :href="preview.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="mt-2 block overflow-hidden rounded-md border-l-[3px] no-underline transition-colors duration-150"
+    <a :href="preview.url" target="_blank" rel="noopener noreferrer"
+        class="my-1.5 flex max-w-[24rem] items-start gap-2.5 rounded-lg border-l-[3px] border-teal-600 p-2 no-underline transition dark:border-teal-400"
         :class="isMine
-            ? 'border-l-blue-700 bg-blue-200/55 hover:bg-blue-200/85 dark:border-l-blue-400 dark:bg-blue-950/45 dark:hover:bg-blue-950/65'
-            : 'border-l-blue-600 bg-gray-100 hover:bg-gray-200 dark:border-l-blue-400 dark:bg-gray-900/55 dark:hover:bg-gray-800/85'"
-    >
-        <img
-            v-if="preview.image_url"
-            :src="preview.image_url"
-            alt=""
-            class="max-h-40 w-full object-cover"
-            loading="lazy"
-            @error="$event.target.remove()"
-        />
-        <div class="px-2.5 py-1.5 pl-3">
-            <div
-                v-if="preview.title"
-                class="line-clamp-2 text-xs font-semibold leading-5"
-                :class="isMine
-                    ? 'text-blue-700 dark:text-blue-400'
-                    : 'text-blue-600 dark:text-blue-400'"
-            >
-                {{ preview.title }}
-            </div>
-            <div
-                v-if="preview.description"
-                class="line-clamp-3 text-xs leading-[1.125rem]"
-                :class="isMine
-                    ? 'text-gray-600 dark:text-blue-200/85'
-                    : 'text-gray-600 dark:text-gray-400'"
-            >
+            ? 'bg-teal-700/10 hover:bg-teal-700/15 dark:bg-teal-300/10 dark:hover:bg-teal-300/15'
+            : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900/60 dark:hover:bg-slate-900'">
+        <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <p class="truncate text-xs font-medium text-teal-800 dark:text-teal-300">{{ hostname }}</p>
+            <p v-if="preview.title" class="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{{ preview.title }}</p>
+            <p v-if="preview.description" class="mt-0.5 line-clamp-2 text-xs leading-snug text-slate-600 dark:text-slate-300">
                 {{ preview.description }}
-            </div>
-            <div
-                v-if="!preview.title && !preview.description"
-                class="truncate text-xs"
-                :class="isMine
-                    ? 'text-gray-600 dark:text-blue-200/85'
-                    : 'text-gray-600 dark:text-gray-400'"
-            >
-                {{ preview.url }}
-            </div>
+            </p>
         </div>
+
+        <img v-if="preview.image_url && !imageFailed" :src="preview.image_url" alt="" loading="lazy"
+            class="size-14 shrink-0 rounded-md object-cover sm:size-16" @error="imageFailed = true" />
     </a>
 </template>

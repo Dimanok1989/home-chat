@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\ChatAttachmentController;
 use App\Http\Controllers\ChatRoomController;
+use App\Http\Controllers\ChatUploadController;
 use App\Http\Controllers\LinkPreviewImageController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProfileController;
@@ -42,6 +43,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/messages', [MessageController::class, 'index']);
     Route::post('/api/messages', [MessageController::class, 'store']);
     Route::delete('/api/messages/{message}', [MessageController::class, 'destroy']);
+    Route::post('/api/chat/uploads', [ChatUploadController::class, 'store']);
+    Route::post('/api/chat/uploads/{upload}', [ChatUploadController::class, 'append'])->whereUuid('upload');
+    Route::get('/api/chat/files/{attachment}/download', [ChatAttachmentController::class, 'download'])
+        ->name('chat.files.download');
     Route::get('/api/chat/files/{attachment}/{token}', [ChatAttachmentController::class, 'show'])
         ->name('chat.files.show');
     Route::get('/api/chat/link-previews/{linkPreview}/image/{token}', [LinkPreviewImageController::class, 'show'])

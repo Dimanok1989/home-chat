@@ -5,12 +5,14 @@ import ChatMessageReplyQuote from './ChatMessageReplyQuote.vue';
 import ChatUserAvatar from '../shared/ChatUserAvatar.vue';
 import ChatLinkifiedText from '../shared/ChatLinkifiedText.vue';
 import ChatLinkPreview from './ChatLinkPreview.vue';
+import ChatMessageAttachments from './ChatMessageAttachments.vue';
 
 const props = defineProps({
     message: {
         type: Object,
         required: true,
     },
+    showAvatars: { type: Boolean, default: true },
     highlighted: {
         type: Boolean,
         default: false,
@@ -33,10 +35,6 @@ const regUser = computed(() => {
     if (!isSystemMessage(props.message)) return null;
     return parseRegistrationMessage(props.message.body);
 });
-
-function messageCanDelete(msg) {
-    return msg.is_mine && !isSystemMessage(msg) && !isCallMessage(msg);
-}
 
 function messageCanShowContextMenu(msg) {
     return !isSystemMessage(msg) && !isCallMessage(msg);
@@ -123,21 +121,12 @@ function handleStartDirectToRegUser() {
             :title="formatDateTime(message.created_at)"
             class="max-w-[85%] cursor-default rounded-3xl bg-gray-600/10 px-5 py-3 text-center text-sm text-gray-700 dark:bg-gray-700/30 dark:text-gray-300"
         >
-            <div
+            <ChatMessageAttachments
                 v-if="message.attachments?.length"
-                class="flex flex-col items-center gap-2"
-                :class="{ 'mb-2': message.body }"
-            >
-                <img
-                    v-for="attachment in message.attachments"
-                    :key="attachment.id"
-                    :src="attachment.url"
-                    :alt="attachment.original_name"
-                    class="max-h-64 cursor-pointer rounded-2xl object-contain"
-                    @click="handleImageClick(attachment)"
-                    @contextmenu.prevent="handleImageContextMenu($event, attachment)"
-                />
-            </div>
+                :attachments="message.attachments"
+                @open-viewer="handleImageClick"
+                @image-context-menu="handleImageContextMenu"
+            />
 
             <p
                 v-if="message.body && !regUser"
@@ -265,10 +254,11 @@ function handleStartDirectToRegUser() {
         </div>
 
         <div
-            v-else-if="!message.is_mine"
-            class="flex max-w-[88%] items-end gap-2 md:max-w-[75%]"
+            v-else
+            :class="message.is_mine ? 'max-w-[82%]' : 'max-w-[88%]'"
+            class="flex items-end gap-2 md:max-w-[75%]"
         >
-            <div class="relative shrink-0 self-end pb-1">
+            <div v-if="!message.is_mine && showAvatars" class="relative shrink-0 self-end pb-1">
                 <button
                     type="button"
                     class="cursor-pointer rounded-full transition-opacity hover:opacity-80 focus:outline-none"
@@ -318,15 +308,17 @@ function handleStartDirectToRegUser() {
             </div>
 
             <div
-                class="message-bubble rounded-2xl rounded-bl-md px-3 py-1.5 shadow-xs"
+                class="message-bubble min-w-0 rounded-2xl px-3 py-1.5 shadow-xs"
                 :class="[
-                    'border border-gray-100 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-100',
-                    messageCanShowContextMenu(message) ? 'cursor-context-menu' : '',
-                    highlighted ? 'message-bubble-highlight-other' : '',
+                    message.is_mine
+                        ? 'rounded-br-md bg-teal-100 text-gray-900 dark:bg-teal-950 dark:text-gray-100'
+                        : 'rounded-bl-md border border-gray-100 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-100',
+                    'cursor-context-menu',
+                    highlighted && (message.is_mine ? 'message-bubble-highlight-mine' : 'message-bubble-highlight-other'),
                 ]"
                 @contextmenu.prevent="handleMessageContextMenu"
             >
-                <p class="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                <p v-if="!message.is_mine && showAvatars" class="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
                     {{ message.user_name }}
                 </p>
 
@@ -337,96 +329,30 @@ function handleStartDirectToRegUser() {
                     @scroll-to-message="emit('scrollToMessage', $event)"
                 />
 
-                <div
+                <ChatMessageAttachments
                     v-if="message.attachments?.length"
-                    class="mb-2 space-y-2"
-                >
-                    <img
-                        v-for="attachment in message.attachments"
-                        :key="attachment.id"
-                        :src="attachment.url"
-                        :alt="attachment.original_name"
-                        class="max-h-64 cursor-pointer rounded-lg object-cover"
-                        @click="handleImageClick(attachment)"
-                        @contextmenu.prevent="handleImageContextMenu($event, attachment)"
-                    />
-                </div>
+                    :attachments="message.attachments"
+                    @open-viewer="handleImageClick"
+                    @image-context-menu="handleImageContextMenu"
+                />
 
-                <p
-                    v-if="message.body"
-                    class="whitespace-pre-wrap break-words text-sm"
-                >
+                <p v-if="message.body" class="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm">
                     <ChatLinkifiedText :text="message.body" />
-                    <time v-if="!message.link_preview" :datetime="message.created_at"
-                        class="ml-2 inline-block align-baseline text-[11px] leading-none whitespace-nowrap text-slate-500 tabular-nums dark:text-slate-400">
+                    <time v-if="!message.link_preview && !message.attachments?.length"
+                        :datetime="message.created_at"
+                        class="ml-2 inline-block whitespace-nowrap text-[11px] leading-none tabular-nums text-slate-500 dark:text-slate-400">
                         {{ formatTime(message.created_at) }}
                     </time>
                 </p>
 
-                <ChatLinkPreview
-                    v-if="message.link_preview"
-                    :preview="message.link_preview"
-                    :is-mine="false"
-                />
+                <ChatLinkPreview v-if="message.link_preview" :preview="message.link_preview" :is-mine="message.is_mine" />
 
-                <p v-if="!message.body || message.link_preview"
-                    class="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400"
-                >
+                <time v-if="!message.body || message.link_preview || message.attachments?.length"
+                    :datetime="message.created_at"
+                    class="mt-1 block text-right text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                     {{ formatTime(message.created_at) }}
-                </p>
+                </time>
             </div>
-        </div>
-
-        <div
-            v-else
-            class="message-bubble max-w-[82%] rounded-2xl rounded-br-md px-3 py-1.5 shadow-xs md:max-w-[75%]"
-            :class="[
-                'bg-teal-100 text-gray-900 dark:bg-teal-950 dark:text-gray-100',
-                messageCanShowContextMenu(message) ? 'cursor-context-menu' : '',
-                highlighted ? 'message-bubble-highlight-mine' : '',
-            ]"
-            @contextmenu.prevent="handleMessageContextMenu"
-        >
-            <ChatMessageReplyQuote
-                v-if="message.reply_to"
-                :reply-to="message.reply_to"
-                :is-mine="message.is_mine"
-                @scroll-to-message="emit('scrollToMessage', $event)"
-            />
-
-            <div
-                v-if="message.attachments?.length"
-                class="mb-2 space-y-2"
-            >
-                <img
-                    v-for="attachment in message.attachments"
-                    :key="attachment.id"
-                    :src="attachment.url"
-                    :alt="attachment.original_name"
-                    class="max-h-64 cursor-pointer rounded-lg object-cover"
-                    @click="handleImageClick(attachment)"
-                    @contextmenu.prevent="handleImageContextMenu($event, attachment)"
-                />
-            </div>
-
-            <p
-                v-if="message.body"
-                class="whitespace-pre-wrap break-words text-sm"
-            >
-                <ChatLinkifiedText :text="message.body" />
-            </p>
-
-            <ChatLinkPreview
-                v-if="message.link_preview"
-                :preview="message.link_preview"
-                :is-mine="true"
-            />
-
-            <p v-if="!message.body || message.link_preview"
-                class="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400"
-            >
-                {{ formatTime(message.created_at) }}
-            </p>
         </div>
     </div>
 </template>

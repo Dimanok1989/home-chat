@@ -1,3 +1,5 @@
+import { isChatImage } from './chatAttachments';
+
 export function formatTime(isoString) {
     if (!isoString) {
         return '';
@@ -163,16 +165,22 @@ export function parseRegistrationMessage(body) {
 }
 
 export function buildMessagePreview(message) {
-    const hasAttachments = (message?.attachments ?? []).length > 0;
     const body = message?.body;
+    const attachments = message?.attachments ?? [];
 
-    if ((!body || body === '') && hasAttachments) {
-        return 'Изображение';
+    if (body) {
+        return body.length > 80 ? `${body.slice(0, 80)}…` : body;
     }
 
-    if (!body) {
-        return '';
+    if (attachments.length === 1) {
+        const [attachment] = attachments;
+        return isChatImage(attachment) ? 'Фото' : attachment.original_name ?? 'Вложение';
     }
 
-    return body.length > 80 ? `${body.slice(0, 80)}…` : body;
+    if (attachments.length > 1) {
+        const label = attachments.every(isChatImage) ? 'Фото' : 'Вложения';
+        return `${label} · ${attachments.length}`;
+    }
+
+    return '';
 }

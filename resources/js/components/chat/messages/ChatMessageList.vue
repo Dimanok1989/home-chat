@@ -11,6 +11,7 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    showAvatars: { type: Boolean, default: true },
     loadingOlder: {
         type: Boolean,
         default: false,
@@ -63,6 +64,7 @@ defineExpose({
         >
             <ChatMessage
                 :message="message"
+                :show-avatars="showAvatars"
                 :highlighted="highlightedMessageId === message.id"
                 @open-viewer="emit('openViewer', $event)"
                 @show-context-menu="(event, payload) => emit('showContextMenu', event, payload)"

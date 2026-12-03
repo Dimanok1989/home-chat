@@ -99,7 +99,7 @@ defineExpose({
             <input
                 ref="fileInputRef"
                 type="file"
-                accept="image/*"
+                multiple
                 class="hidden"
                 @change="handleFileSelect"
             />
@@ -108,7 +108,8 @@ defineExpose({
                 <button
                     type="button"
                     class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 cursor-pointer"
-                    title="Прикрепить изображение"
+                    title="Прикрепить файлы"
+                    :disabled="sending"
                     @click="handleAttachClick"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
