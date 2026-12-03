@@ -23,9 +23,6 @@ class AuthController extends Controller
         $validated = $request->validate([
             'login' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'privacy_consent' => ['accepted'],
-        ], [
-            'privacy_consent.accepted' => 'Необходимо согласие на обработку персональных данных.',
         ]);
 
         $remember = $request->boolean('remember');
@@ -35,7 +32,7 @@ class AuthController extends Controller
             'password' => $validated['password'],
         ], $remember)) {
             return back()
-                ->withInput($request->only('login', 'remember', 'privacy_consent'))
+                ->withInput($request->only('login', 'remember'))
                 ->withErrors(['login' => 'Неверный логин или пароль.']);
         }
 
