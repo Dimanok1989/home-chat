@@ -426,23 +426,12 @@ onUnmounted(() => {
                 <div class="flex shrink-0 gap-2">
                     <button
                         type="button"
-                        class="flex h-9 w-9 items-center justify-center rounded-full bg-sage text-card shadow transition hover:bg-primary active:scale-95"
+                        class="flex h-9 w-9 items-center justify-center rounded-full bg-green-600 text-white shadow transition hover:bg-green-700 active:bg-green-800 active:scale-95"
                         aria-label="Принять звонок"
                         title="Принять"
                         @click="emit('acceptIncomingCall')"
                     >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-5 w-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                        </svg>
+                        <span class="app-icon fa-solid fa-phone h-5 w-5 text-[1.25rem]" aria-hidden="true"></span>
                     </button>
                     <button
                         type="button"
@@ -451,19 +440,7 @@ onUnmounted(() => {
                         title="Отклонить"
                         @click="emit('dismissIncomingCall')"
                     >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-5 w-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M18 6 6 18" />
-                            <path d="m6 6 12 12" />
-                        </svg>
+                        <span class="app-icon fa-solid fa-xmark h-5 w-5 text-[1.25rem]" aria-hidden="true"></span>
                     </button>
                 </div>
             </div>
@@ -481,9 +458,7 @@ onUnmounted(() => {
                 />
 
                 <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 text-dim focus-within:ring-2 focus-within:ring-sage dark:bg-night-inset dark:text-soft-sage">
-                    <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" />
-                    </svg>
+                    <span class="app-icon fa-solid fa-magnifying-glass size-4 shrink-0 text-[1rem]" aria-hidden="true"></span>
                     <input v-model="searchQuery" type="search" aria-label="Поиск чатов и людей"
                         placeholder="Поиск" class="min-w-0 flex-1 py-2.5 text-sm text-ink outline-none dark:text-canvas" />
                 </label>
@@ -493,9 +468,7 @@ onUnmounted(() => {
                     aria-label="Новая группа" title="Новая группа"
                     @click="emit('openCreateGroup')"
                 >
-                    <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 5v14M5 12h14" />
-                    </svg>
+                    <span class="app-icon fa-solid fa-plus size-4 text-[1rem]" aria-hidden="true"></span>
                 </button>
             </div>
 
@@ -585,7 +558,6 @@ onUnmounted(() => {
                                     room.id === activeRoomId
                                         ? 'bg-surface ring-1 ring-inset ring-line dark:bg-night-selected dark:ring-night-line'
                                         : 'hover:bg-pale dark:hover:bg-night-hover',
-                                    'cursor-context-menu',
                                 ]"
                                 @click="handleRoomClick(room.id)"
                                 @keydown="onRoomKeydown($event, room.id)"

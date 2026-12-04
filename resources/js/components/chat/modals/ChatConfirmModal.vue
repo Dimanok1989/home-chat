@@ -39,6 +39,7 @@ function handleKeydown(event) {
     <div
         v-if="show"
         class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/70 p-4"
+        :class="{ 'cursor-pointer-background': !loading }"
         @click.self="!loading && emit('close')"
     >
         <div

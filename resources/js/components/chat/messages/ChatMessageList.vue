@@ -74,7 +74,7 @@ defineExpose({
     >
         <p
             v-if="props.messages.length === 0 && !props.loading"
-            class="text-center text-sm text-dim dark:text-soft-sage"
+            class="chat-wallpaper-hint self-center"
         >
             Сообщений пока нет. Напишите первым!
         </p>

@@ -112,9 +112,7 @@ defineExpose({
                     :disabled="sending"
                     @click="handleAttachClick"
                 >
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                    </svg>
+                    <span class="app-icon fa-solid fa-paperclip h-5 w-5 text-[1.25rem]" aria-hidden="true"></span>
                 </button>
 
                 <textarea
@@ -135,15 +133,7 @@ defineExpose({
                     aria-label="Отправить"
                     title="Отправить"
                 >
-                    <svg
-                        v-if="!sending"
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-5 w-5 translate-x-px -translate-y-px"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                    >
-                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-                    </svg>
+                    <span v-if="!sending" class="app-icon fa-solid fa-paper-plane size-5 -translate-x-0.5 text-[1.25rem]" aria-hidden="true"></span>
                     <span v-else class="text-sm">...</span>
                 </button>
             </div>

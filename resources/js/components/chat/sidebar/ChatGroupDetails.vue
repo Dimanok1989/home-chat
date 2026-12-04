@@ -30,9 +30,7 @@ onMounted(() => {
             <button ref="closeButton" type="button" aria-label="Закрыть сведения о чате"
                 class="grid size-9 place-items-center rounded-lg text-dim hover:bg-pale dark:text-soft-sage dark:hover:bg-night-hover"
                 @click="emit('close')">
-                <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
+                <span class="app-icon fa-solid fa-xmark size-5 text-[1.25rem]" aria-hidden="true"></span>
             </button>
         </div>
 

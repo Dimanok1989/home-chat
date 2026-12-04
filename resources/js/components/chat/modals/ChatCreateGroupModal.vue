@@ -168,11 +168,12 @@ function handleSubmit() {
                             {{ user.name }}
                             <button
                                 type="button"
-                                class="font-bold"
+                                class="inline-grid size-5 place-items-center rounded-full hover:bg-soft-sage dark:hover:bg-night-hover"
+                                :aria-label="`Убрать ${user.name}`"
                                 :disabled="creating"
                                 @click="removeUser(user.id)"
                             >
-                                ×
+                                <span class="fa-solid fa-xmark" aria-hidden="true"></span>
                             </button>
                         </span>
                     </div>

@@ -17,6 +17,7 @@ export function useChatAudio(roomId, messages) {
     const durations = reactive(new Map());
     const failed = ref(false);
     const muted = ref(false);
+    const volume = ref(media.volume);
     const repeat = ref(false);
     const rate = ref(1);
     const neighbors = ref({});
@@ -82,6 +83,12 @@ export function useChatAudio(roomId, messages) {
         muted.value = media.muted = !muted.value;
     }
 
+    function setVolume(value) {
+        const level = Number(value);
+        if (level > 0) volume.value = media.volume = level;
+        muted.value = media.muted = level === 0;
+    }
+
     function toggleRepeat() {
         repeat.value = media.loop = !repeat.value;
     }
@@ -112,7 +119,7 @@ export function useChatAudio(roomId, messages) {
     onUnmounted(close);
 
     return {
-        track, playing, currentTime, durations, failed, muted, repeat, rate, previous, next,
-        rememberDuration, toggle, seek, close, toggleMute, toggleRepeat, changeRate,
+        track, playing, currentTime, durations, failed, muted, volume, repeat, rate, previous, next,
+        rememberDuration, toggle, seek, close, toggleMute, setVolume, toggleRepeat, changeRate,
     };
 }

@@ -33,6 +33,7 @@ function handleKeydown(event) {
 <template>
     <div
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70 p-4"
+        :class="{ 'cursor-pointer-background': !publishing }"
         @click.self="!publishing && emit('close')"
         @keydown.esc.stop="!publishing && emit('close')"
     >
@@ -47,7 +48,9 @@ function handleKeydown(event) {
                         class="h-28 w-full object-cover" />
                     <button type="button" :disabled="sending" :aria-label="`Убрать ${item.file.name}`"
                         class="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-ink/80 text-card disabled:opacity-50"
-                        @click="emit('remove', index)">×</button>
+                        @click="emit('remove', index)">
+                        <span class="fa-solid fa-xmark" aria-hidden="true"></span>
+                    </button>
                     <div class="px-3 py-2 pr-10 text-sm text-ink dark:text-canvas">
                         <p class="truncate" :title="item.file.name">{{ item.file.name }}</p>
                         <p class="text-xs text-dim dark:text-soft-sage">{{ formatFileSize(item.file.size) }}</p>

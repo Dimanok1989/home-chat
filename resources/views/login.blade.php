@@ -21,9 +21,7 @@
                 >
                 <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/30 to-transparent" aria-hidden="true"></div>
                 <div>
-                    <svg class="mb-4 size-9 lg:mb-6 lg:size-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 10h9m-9 4h6M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5Z"/>
-                    </svg>
+                    <span class="app-icon fa-solid fa-comment-dots mb-4 size-9 lg:mb-6 lg:size-12 text-[2.25rem] lg:text-[3rem]" aria-hidden="true"></span>
                     <h1 class="text-3xl font-semibold tracking-tight">Домашний чат</h1>
                 </div>
             </header>

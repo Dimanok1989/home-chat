@@ -24,7 +24,7 @@ const currentImage = computed(() => props.images[props.index] ?? null);
 <template>
     <div
         v-if="open && currentImage"
-        class="fixed inset-0 z-50 flex flex-col bg-black/90"
+        class="fixed inset-0 z-50 flex flex-col bg-black/90 cursor-pointer-background"
         @click.self="emit('close')"
     >
         <div class="flex items-center justify-between px-4 py-3 text-card">
@@ -37,14 +37,12 @@ const currentImage = computed(() => props.images[props.index] ?? null);
                 title="Закрыть"
                 @click="emit('close')"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
+                <span class="app-icon fa-solid fa-xmark h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
             </button>
         </div>
 
         <div
-            class="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4"
+            class="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4 pb-4 cursor-pointer-background"
             @click.self="emit('close')"
         >
             <button
@@ -54,9 +52,7 @@ const currentImage = computed(() => props.images[props.index] ?? null);
                 title="Новее"
                 @click="emit('goNewer')"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M15 18l-6-6 6-6" />
-                </svg>
+                <span class="app-icon fa-solid fa-chevron-left h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
             </button>
 
             <img
@@ -73,9 +69,7 @@ const currentImage = computed(() => props.images[props.index] ?? null);
                 title="Старше"
                 @click="emit('goOlder')"
             >
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M9 18l6-6-6-6" />
-                </svg>
+                <span class="app-icon fa-solid fa-chevron-right h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
             </button>
         </div>
     </div>

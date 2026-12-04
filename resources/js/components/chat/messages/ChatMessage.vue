@@ -158,7 +158,7 @@ function handleStartDirectToRegUser() {
             <Teleport to="body">
                 <div
                     v-if="regUserMenuOpen"
-                    class="fixed inset-0 z-50"
+                    class="fixed inset-0 z-50 cursor-pointer"
                     @click="closeRegUserMenu"
                 ></div>
 
@@ -172,18 +172,7 @@ function handleStartDirectToRegUser() {
                         class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-night-hover"
                         @click="handleStartDirectToRegUser"
                     >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                        </svg>
+                        <span class="app-icon fa-solid fa-comment h-4 w-4 text-[1rem]" aria-hidden="true"></span>
                         Написать личное сообщение
                     </button>
                 </div>
@@ -205,25 +194,15 @@ function handleStartDirectToRegUser() {
                 <!-- Call icon -->
                 <div
                     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-                    :class="message.is_mine
-                        ? 'bg-soft-sage dark:bg-primary'
-                        : 'bg-pale dark:bg-primary'"
+                    :class="callInfo.duration === null
+                        ? 'bg-red-300 text-red-900 dark:bg-[#35090d] dark:text-red-400'
+                        : [message.is_mine ? 'bg-soft-sage' : 'bg-pale', 'text-green-700 dark:bg-primary dark:text-green-400']"
                 >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-5 w-5"
-                        :class="message.is_mine
-                            ? 'text-primary dark:text-pale'
-                            : 'text-ink dark:text-pale'"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path :d="callInfo.icon" />
-                    </svg>
+                    <span
+                        class="app-icon fa-solid size-5 text-[1.25rem]"
+                        :class="callInfo.isVideo ? 'fa-video' : 'fa-phone'"
+                        aria-hidden="true"
+                    ></span>
                 </div>
 
                 <!-- Call info -->
@@ -270,7 +249,7 @@ function handleStartDirectToRegUser() {
                 <Teleport to="body">
                     <div
                         v-if="avatarMenuOpen"
-                        class="fixed inset-0 z-50"
+                        class="fixed inset-0 z-50 cursor-pointer"
                         @click="closeAvatarMenu"
                     ></div>
 
@@ -284,18 +263,7 @@ function handleStartDirectToRegUser() {
                             class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-night-hover"
                             @click="handleStartDirect"
                         >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-4 w-4"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                            </svg>
+                            <span class="app-icon fa-solid fa-comment h-4 w-4 text-[1rem]" aria-hidden="true"></span>
                             Написать личное сообщение
                         </button>
                     </div>

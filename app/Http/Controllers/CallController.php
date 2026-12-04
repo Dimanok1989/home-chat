@@ -74,6 +74,7 @@ class CallController extends Controller
             'caller_user_id' => 'required|integer|exists:users,id',
             'duration' => 'nullable|integer|min:0',
             'was_answered' => 'required|boolean',
+            'video' => 'sometimes|boolean',
         ]);
 
         /** @var User $user */
@@ -84,7 +85,7 @@ class CallController extends Controller
             'user' => $user->id,
             'room' => $room->id,
             'caller_user_id' => $data['caller_user_id'],
-            'duration' => $data['duration'],
+            'duration' => $data['duration'] ?? null,
             'was_answered' => $data['was_answered'],
         ]);
 
@@ -96,10 +97,9 @@ class CallController extends Controller
         $duration = (int) ($data['duration'] ?? 0);
         $wasAnswered = (bool) $data['was_answered'];
 
-        // Build the call body with a structured format.
-        // The frontend detects call messages by the 📞 prefix and renders
-        // the appropriate text/icon based on is_mine (whether the current
-        // user is the caller).
+        // The message prefix identifies the call type in chat history.
+        $prefix = $request->boolean('video') ? "\u{1F4F9}" : "\u{1F4DE}";
+
         if ($wasAnswered) {
             $minutes = intdiv($duration, 60);
             $seconds = $duration % 60;
@@ -107,14 +107,14 @@ class CallController extends Controller
                 ? sprintf('%d:%02d', $minutes, $seconds)
                 : sprintf('0:%02d', $seconds);
 
-            $body = sprintf("\u{1F4DE} %s", $durationStr);
+            $body = "$prefix $durationStr";
         } else {
             // If the current user is the caller, they cancelled before answer.
             // If the current user is the callee, they rejected the call.
             $isCaller = $callerUserId === (int) $user->id;
             $body = $isCaller
-                ? "\u{1F4DE} Звонок был отменен"
-                : "\u{1F4DE} Звонок был отклонен";
+                ? "$prefix Звонок был отменен"
+                : "$prefix Звонок был отклонен";
         }
 
         $wasFirstMessage = $room->last_message_at === null;

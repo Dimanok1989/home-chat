@@ -3,8 +3,8 @@ import { computed, inject } from 'vue';
 import { chatAudioKey, formatAudioTime } from '../../../composables/useChatAudio';
 
 const {
-    track, playing, currentTime, durations, failed, muted, repeat, rate, previous, next,
-    toggle, seek, close, toggleMute, toggleRepeat, changeRate,
+    track, playing, currentTime, durations, failed, muted, volume, repeat, rate, previous, next,
+    toggle, seek, close, toggleMute, setVolume, toggleRepeat, changeRate,
 } = inject(chatAudioKey);
 
 const duration = computed(() => durations.get(track.value?.id));
@@ -17,20 +17,14 @@ const buttonClass = 'grid size-7 shrink-0 place-items-center rounded-full hover:
         <div class="flex items-center gap-0.5 px-1.5 py-1 text-ink dark:text-canvas sm:gap-1">
             <button type="button" :class="buttonClass" aria-label="Предыдущий трек" title="Предыдущий трек"
                 :disabled="!previous" @click="toggle(previous)">
-                <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
-                    <path d="M3 5h2v14H3zM20 5 7 12l13 7z" />
-                </svg>
+                <span class="app-icon fa-solid fa-backward-step size-4 text-[1rem]" aria-hidden="true"></span>
             </button>
             <button type="button" :class="buttonClass" :aria-label="playing ? 'Пауза' : 'Воспроизвести'" @click="toggle()">
-                <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true">
-                    <path :d="playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'" />
-                </svg>
+                <span class="app-icon fa-solid size-5 text-[1.25rem]" :class="playing ? 'fa-pause' : 'fa-play'" aria-hidden="true"></span>
             </button>
             <button type="button" :class="buttonClass" aria-label="Следующий трек" title="Следующий трек"
                 :disabled="!next" @click="toggle(next)">
-                <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
-                    <path d="M19 5h2v14h-2zM4 5l13 7-13 7z" />
-                </svg>
+                <span class="app-icon fa-solid fa-forward-step size-4 text-[1rem]" aria-hidden="true"></span>
             </button>
 
             <div class="min-w-0 flex-1 pl-1">
@@ -41,26 +35,27 @@ const buttonClass = 'grid size-7 shrink-0 place-items-center rounded-full hover:
                 </p>
             </div>
 
-            <button type="button" :class="buttonClass" :aria-label="muted ? 'Включить звук' : 'Выключить звук'"
-                :aria-pressed="muted" @click="toggleMute">
-                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 9h4l5-4v14l-5-4H3z" />
-                    <path :d="muted ? 'm16 9 5 6m0-6-5 6' : 'M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12'" />
-                </svg>
-            </button>
+            <div class="group/volume relative shrink-0">
+                <button type="button" :class="buttonClass" aria-label="Отключение звука"
+                    :aria-pressed="muted" @click="toggleMute">
+                    <span class="app-icon fa-solid size-4 text-[1rem]" :class="muted ? 'fa-volume-xmark' : 'fa-volume-high'" aria-hidden="true"></span>
+                </button>
+                <div class="absolute top-full left-1/2 z-10 hidden -translate-x-1/2 pt-2 group-hover/volume:block group-focus-within/volume:block">
+                    <div class="rounded-full bg-card px-2 py-3 shadow-md dark:bg-night-panel">
+                        <input type="range" min="0" max="1" step="0.01" :value="muted ? 0 : volume"
+                            aria-label="Громкость" class="block h-24 w-4 accent-primary [direction:rtl] [writing-mode:vertical-lr] dark:accent-soft-sage"
+                            @input="setVolume($event.target.value)" />
+                    </div>
+                </div>
+            </div>
             <button type="button" :class="buttonClass" class="min-w-9 text-xs font-medium"
                 :aria-label="`Скорость ${rate}×. Изменить скорость`" @click="changeRate">{{ rate }}×</button>
-            <button type="button" :class="[buttonClass, repeat && 'text-primary dark:text-pale']"
-                aria-label="Повтор трека" :aria-pressed="repeat" @click="toggleRepeat">
-                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m16 2 4 4-4 4M20 6H7a4 4 0 0 0-4 4m5 12-4-4 4-4m-4 4h13a4 4 0 0 0 4-4" />
-                </svg>
+            <button type="button" :class="[buttonClass, repeat && 'bg-pale text-primary ring-1 ring-inset ring-primary dark:bg-night-hover dark:text-soft-sage dark:ring-soft-sage']"
+                aria-label="Повтор трека" :aria-pressed="repeat" title="Повтор трека" @click="toggleRepeat">
+                <span class="app-icon fa-solid fa-repeat size-4 text-[1rem]" aria-hidden="true"></span>
             </button>
             <button type="button" :class="buttonClass" aria-label="Закрыть аудиоплеер" @click="close">
-                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                <span class="app-icon fa-solid fa-xmark size-4 text-[1rem]" aria-hidden="true"></span>
             </button>
         </div>
 

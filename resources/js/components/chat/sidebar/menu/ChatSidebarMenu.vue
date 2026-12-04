@@ -83,20 +83,7 @@ onUnmounted(() => {
             :aria-expanded="menuOpen"
             @click.stop="toggleMenu"
         >
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-            >
-                <line x1="4" x2="20" y1="12" y2="12" />
-                <line x1="4" x2="20" y1="6" y2="6" />
-                <line x1="4" x2="20" y1="18" y2="18" />
-            </svg>
+            <span class="app-icon fa-solid fa-bars h-5 w-5 text-[1.25rem]" aria-hidden="true"></span>
         </button>
 
         <div
@@ -112,11 +99,7 @@ onUnmounted(() => {
             <ChatSidebarMenuRow @click="handleOpenSettings">
                 <template #icon>
                     <span class="grid size-6 shrink-0 place-items-center">
-                        <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 7h3m4 0h9M4 17h9m4 0h3" />
-                            <circle cx="9" cy="7" r="2" />
-                            <circle cx="15" cy="17" r="2" />
-                        </svg>
+                        <span class="app-icon fa-solid fa-sliders size-4 text-[1rem]" aria-hidden="true"></span>
                     </span>
                 </template>
                 Настройки

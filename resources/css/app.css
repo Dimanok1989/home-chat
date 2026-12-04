@@ -1,4 +1,13 @@
 @import 'tailwindcss';
+@import '@fortawesome/fontawesome-free/css/fontawesome.css' layer(base);
+@import '@fortawesome/fontawesome-free/css/solid.css' layer(base);
+
+@layer components {
+    .app-icon {
+        --fa-display: inline-grid;
+        place-items: center;
+    }
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -54,6 +63,15 @@
         color-scheme: dark;
     }
 
+    :where(a[href], button, select, summary, [role="button"],
+        input:is([type="button"], [type="submit"], [type="reset"], [type="image"],
+            [type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]),
+        label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):enabled)
+    ):not(:disabled, [aria-disabled="true"]),
+    :where(input[type="file"]:enabled)::file-selector-button {
+        cursor: pointer;
+    }
+
     :where(a, button, input, select, textarea, [tabindex]):focus-visible {
         outline: 2px solid var(--color-primary);
         outline-offset: 2px;
@@ -61,6 +79,12 @@
 
     .dark :where(a, button, input, select, textarea, [tabindex]):focus-visible {
         outline-color: var(--color-soft-sage);
+    }
+}
+
+@utility cursor-pointer-background {
+    &:hover:not(:has(> :hover)) {
+        cursor: pointer;
     }
 }
 
@@ -88,6 +112,10 @@
 
 @utility send-button {
     --button-background: var(--color-sage);
+}
+
+@utility chat-wallpaper-hint {
+    @apply rounded-full bg-primary px-3 py-1 text-center text-sm font-medium text-card dark:bg-night-raised;
 }
 
 @keyframes slide-down {

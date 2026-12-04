@@ -36,55 +36,11 @@ const emit = defineEmits(['close']);
                     role="alert"
                 >
                     <!-- Error icon -->
-                    <svg
-                        v-if="type === 'error'"
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="mt-0.5 h-5 w-5 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 8v4" />
-                        <path d="M12 16h.01" />
-                    </svg>
+                    <span v-if="type === 'error'" class="app-icon fa-solid fa-circle-exclamation mt-0.5 h-5 w-5 shrink-0 text-[1.25rem]" aria-hidden="true"></span>
                     <!-- Info icon -->
-                    <svg
-                        v-else-if="type === 'info'"
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="mt-0.5 h-5 w-5 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 16v-4" />
-                        <path d="M12 8h.01" />
-                    </svg>
+                    <span v-else-if="type === 'info'" class="app-icon fa-solid fa-circle-info mt-0.5 h-5 w-5 shrink-0 text-[1.25rem]" aria-hidden="true"></span>
                     <!-- Success icon -->
-                    <svg
-                        v-else
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="mt-0.5 h-5 w-5 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                        <path d="m9 11 3 3L22 4" />
-                    </svg>
+                    <span v-else class="app-icon fa-solid fa-circle-check mt-0.5 h-5 w-5 shrink-0 text-[1.25rem]" aria-hidden="true"></span>
                     <p class="min-w-0 flex-1 leading-snug">{{ message }}</p>
                     <button
                         type="button"
@@ -92,19 +48,7 @@ const emit = defineEmits(['close']);
                         aria-label="Закрыть"
                         @click="emit('close')"
                     >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-4 w-4"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M18 6 6 18" />
-                            <path d="m6 6 12 12" />
-                        </svg>
+                        <span class="app-icon fa-solid fa-xmark h-4 w-4 text-[1rem]" aria-hidden="true"></span>
                     </button>
                 </div>
             </div>

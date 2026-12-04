@@ -61,9 +61,7 @@ const vAudioMetadata = {
                     class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-primary text-card hover:bg-primary"
                     :aria-label="`${track?.id === file.id && playing ? 'Пауза' : 'Прослушать'}: ${file.original_name}`"
                     @click="toggle(file)">
-                    <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true">
-                        <path :d="track?.id === file.id && playing ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z'" />
-                    </svg>
+                    <span class="app-icon fa-solid size-5 text-[1.25rem]" :class="track?.id === file.id && playing ? 'fa-pause' : 'fa-play'" aria-hidden="true"></span>
                 </button>
                 <ChatFileIcon v-else :name="file.original_name" />
                 <div class="min-w-0 flex-1">
@@ -83,10 +81,7 @@ const vAudioMetadata = {
                 <a :href="file.download_url ?? file.url" :aria-label="`Скачать ${file.original_name}`" title="Скачать"
                     class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 dark:text-pale dark:hover:bg-night-hover"
                     download>
-                    <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
-                    </svg>
+                    <span class="app-icon fa-solid fa-download size-5 text-[1.25rem]" aria-hidden="true"></span>
                 </a>
             </div>
 

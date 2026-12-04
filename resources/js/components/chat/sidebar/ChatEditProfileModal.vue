@@ -119,6 +119,7 @@ const currentAvatarUrl = () => {
     <div
         v-if="show"
         class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/70 p-4"
+        :class="{ 'cursor-pointer-background': !saving }"
         @click.self="handleClose"
     >
         <div
@@ -145,25 +146,12 @@ const currentAvatarUrl = () => {
                         alt="Аватар"
                         class="h-full w-full object-cover"
                     />
-                    <svg
-                        v-else
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-10 w-10 text-dim dark:text-dim"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                    </svg>
+                    <span v-else class="app-icon fa-solid fa-user h-10 w-10 text-dim dark:text-dim text-[2.5rem]" aria-hidden="true"></span>
                 </div>
 
                 <div class="mt-3 flex gap-2">
                     <label
-                        class="cursor-pointer rounded-lg border border-soft-sage px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
+                        class="rounded-lg border border-soft-sage px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                     >
                         Изменить фото
                         <input

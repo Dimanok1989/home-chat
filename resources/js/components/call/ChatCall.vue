@@ -683,6 +683,7 @@ function saveCallHistory(wasAnswered, duration) {
             caller_user_id: callerUserId,
             duration: duration,
             was_answered: wasAnswered,
+            video: isVideoCall.value,
         }),
     }).then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -839,7 +840,10 @@ onUnmounted(() => endCall('ended', false, true));
 <template>
     <section
         aria-label="Звонок"
-        class="relative isolate flex h-full flex-col items-center justify-center overflow-hidden bg-ink px-4 text-canvas"
+        class="relative isolate flex h-full flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 text-slate-100"
+        :class="isVideoCall && isCallActive
+            ? 'bg-[radial-gradient(ellipse_at_top,#19344a,transparent_70%)]'
+            : 'bg-[radial-gradient(ellipse_at_top,#154b49,transparent_68%)]'"
     >
         <video
             v-if="isVideoCall && remoteStream && isCallActive"
@@ -854,7 +858,7 @@ onUnmounted(() => endCall('ended', false, true));
         <div
             class="z-10 flex max-w-full items-center gap-3 text-center"
             :class="isVideoCall && isCallActive && isPeerCameraOn
-                ? 'absolute top-4 rounded-2xl bg-ink/85 px-4 py-2 shadow-lg backdrop-blur-md'
+                ? 'absolute top-4 rounded-2xl bg-slate-950/85 px-4 py-2 shadow-lg backdrop-blur-md'
                 : 'mb-7 flex-col px-2'"
         >
             <div
@@ -885,18 +889,7 @@ onUnmounted(() => endCall('ended', false, true));
                             aria-label="Начать звонок"
                             @click="startCall()"
                         >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-9 w-9"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                            </svg>
+                            <span class="app-icon fa-solid fa-phone h-9 w-9 text-[2.25rem]" aria-hidden="true"></span>
                         </button>
                         <span class="text-sm font-medium text-pale">
                             Аудиозвонок
@@ -911,19 +904,7 @@ onUnmounted(() => endCall('ended', false, true));
                             aria-label="Начать видео звонок"
                             @click="startCall(true)"
                         >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                class="h-9 w-9"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <path d="M23 7l-7 5 7 5V7z" />
-                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                            </svg>
+                            <span class="app-icon fa-solid fa-video h-9 w-9 text-[2.25rem]" aria-hidden="true"></span>
                         </button>
                         <span class="text-sm font-medium text-pale">
                             Видеозвонок
@@ -949,7 +930,7 @@ onUnmounted(() => endCall('ended', false, true));
         <!-- Local video (picture-in-picture, bottom-right corner) -->
         <div
             v-if="isVideoCall && localStream?.getVideoTracks().length && !cameraUnavailable && isCallActive"
-            class="absolute bottom-28 right-4 z-10 h-28 w-20 overflow-hidden rounded-2xl border border-white/30 bg-ink shadow-xl sm:h-40 sm:w-32"
+            class="absolute bottom-28 right-4 z-10 h-28 w-20 overflow-hidden rounded-2xl border border-white/30 bg-slate-900 shadow-xl sm:h-40 sm:w-32"
         >
             <video
                 autoplay
@@ -961,28 +942,14 @@ onUnmounted(() => endCall('ended', false, true));
             ></video>
             <div
                 v-if="!isCameraOn"
-                class="flex h-full w-full items-center justify-center bg-ink"
+                class="flex h-full w-full items-center justify-center bg-gray-800"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-8 w-8 text-dim"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <line x1="2" x2="22" y1="2" y2="22" />
-                    <path d="M10.41 10.41a2 2 0 0 0 3.18 3.18" />
-                    <path d="M23 7l-7 5 7 5V7Z" />
-                    <rect x="1" y="5" width="14" height="14" rx="2" ry="2" />
-                </svg>
+                <span class="app-icon fa-solid fa-video-slash h-8 w-8 text-dim text-[2rem]" aria-hidden="true"></span>
             </div>
         </div>
 
         <div v-if="isCallActive && (cameraUnavailable || (audioBlocked && isSpeakerOn))"
-            class="z-20 mx-4 flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl bg-ink/90 px-3 py-2 text-center text-sm text-canvas">
+            class="z-20 mx-4 flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl bg-slate-900/90 px-3 py-2 text-center text-sm text-slate-100">
             <span v-if="cameraUnavailable" role="status">Камера недоступна. Микрофон подключён.</span>
             <button v-if="audioBlocked && isSpeakerOn" type="button"
                 class="rounded-lg bg-primary px-3 py-1.5 font-semibold hover:bg-primary"
@@ -994,7 +961,7 @@ onUnmounted(() => endCall('ended', false, true));
         <!-- Call controls -->
         <div
             v-if="!isPreCall && !isEnded"
-            class="absolute bottom-4 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-3xl border border-white/10 bg-ink/90 p-2 shadow-xl backdrop-blur-md sm:gap-4 sm:p-3"
+            class="absolute bottom-4 left-1/2 z-10 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-3xl border border-white/10 bg-slate-900/90 p-2 shadow-xl backdrop-blur-md sm:gap-4 sm:p-3"
         >
             <!-- Mute button -->
             <button
@@ -1008,39 +975,8 @@ onUnmounted(() => endCall('ended', false, true));
                 :title="isMuted ? 'Включить микрофон' : 'Выключить микрофон'"
                 @click="toggleMute"
             >
-                <svg
-                    v-if="!isMuted"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                    <line x1="12" x2="12" y1="19" y2="22" />
-                </svg>
-                <svg
-                    v-else
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <line x1="2" x2="22" y1="2" y2="22" />
-                    <path d="M8.89 13.63A7 7 0 0 0 19 12v-2" />
-                    <path d="M5 10v2a7 7 0 0 0 2.35 5.16" />
-                    <path d="M12 19v3" />
-                    <path d="M8 22h8" />
-                    <path d="M12 2a3 3 0 0 0-3 3v5.5" />
-                </svg>
+                <span v-if="!isMuted" class="app-icon fa-solid fa-microphone h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
+                <span v-else class="app-icon fa-solid fa-microphone-slash h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
             </button>
 
             <!-- Camera toggle button (during ringing and active call) -->
@@ -1057,36 +993,8 @@ onUnmounted(() => endCall('ended', false, true));
                 :title="isCameraOn ? 'Выключить камеру' : 'Включить камеру'"
                 @click="toggleCamera"
             >
-                <svg
-                    v-if="isCameraOn"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M23 7l-7 5 7 5V7Z" />
-                    <rect x="1" y="5" width="14" height="14" rx="2" ry="2" />
-                </svg>
-                <svg
-                    v-else
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <line x1="2" x2="22" y1="2" y2="22" />
-                    <path d="M10.41 10.41a2 2 0 0 0 3.18 3.18" />
-                    <path d="M23 7l-7 5 7 5V7Z" />
-                    <rect x="1" y="5" width="14" height="14" rx="2" ry="2" />
-                </svg>
+                <span v-if="isCameraOn" class="app-icon fa-solid fa-video h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
+                <span v-else class="app-icon fa-solid fa-video-slash h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
             </button>
 
             <!-- End / Reject call button -->
@@ -1097,40 +1005,18 @@ onUnmounted(() => endCall('ended', false, true));
                 :aria-label="isIncoming ? 'Отклонить звонок' : 'Завершить звонок'"
                 @click="isIncoming ? rejectCall() : endCall()"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-7 w-7"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                </svg>
+                <span class="app-icon fa-solid fa-phone-slash h-7 w-7 text-[1.75rem]" aria-hidden="true"></span>
             </button>
 
             <!-- Accept call button (incoming) -->
             <button
                 v-if="isIncoming"
                 type="button"
-                class="flex h-16 w-16 items-center justify-center rounded-full bg-sage text-card shadow-lg transition hover:bg-primary animate-pulse"
+                class="flex h-16 w-16 items-center justify-center rounded-full bg-green-600 text-white shadow-lg transition hover:bg-green-700 active:bg-green-800 animate-pulse"
                 aria-label="Принять звонок"
                 @click="acceptCall"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-7 w-7"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                </svg>
+                <span class="app-icon fa-solid fa-phone h-7 w-7 text-[1.75rem]" aria-hidden="true"></span>
             </button>
 
             <!-- Speaker button -->
@@ -1145,36 +1031,8 @@ onUnmounted(() => endCall('ended', false, true));
                 :title="isSpeakerOn ? 'Выключить звук' : 'Включить звук'"
                 @click="toggleSpeaker"
             >
-                <svg
-                    v-if="isSpeakerOn"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                </svg>
-                <svg
-                    v-else
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                    <line x1="23" x2="17" y1="9" y2="15" />
-                    <line x1="17" x2="23" y1="9" y2="15" />
-                </svg>
+                <span v-if="isSpeakerOn" class="app-icon fa-solid fa-volume-high h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
+                <span v-else class="app-icon fa-solid fa-volume-xmark h-6 w-6 text-[1.5rem]" aria-hidden="true"></span>
             </button>
         </div>
 

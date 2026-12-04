@@ -2361,19 +2361,7 @@ onUnmounted(() => {
                         aria-label="Назад к списку чатов"
                         @click="goBackToMenu"
                     >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            class="h-5 w-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path d="M19 12H5" />
-                            <path d="M12 19l-7-7 7-7" />
-                        </svg>
+                        <span class="app-icon fa-solid fa-arrow-left h-5 w-5 text-[1.25rem]" aria-hidden="true"></span>
                     </button>
                     <button v-if="hasRoomDetails" ref="groupDetailsToggle" type="button"
                         class="inline-flex shrink-0 rounded-full hover:ring-2 hover:ring-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage aria-expanded:ring-2 aria-expanded:ring-sage"
@@ -2407,32 +2395,20 @@ onUnmounted(() => {
                         class="grid size-10 place-items-center rounded-xl text-dim hover:bg-pale aria-expanded:bg-pale dark:text-pale dark:hover:bg-night-hover dark:aria-expanded:bg-night-selected"
                         :aria-expanded="chatActionsOpen" :aria-controls="chatActionsOpen ? 'chat-actions' : undefined"
                         aria-label="Действия чата" title="Действия чата" @click="chatActionsOpen = !chatActionsOpen">
-                        <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="currentColor">
-                            <circle cx="12" cy="5" r="1.75" />
-                            <circle cx="12" cy="12" r="1.75" />
-                            <circle cx="12" cy="19" r="1.75" />
-                        </svg>
+                        <span class="app-icon fa-solid fa-ellipsis-vertical size-5 text-[1.25rem]" aria-hidden="true"></span>
                     </button>
                     <div v-if="chatActionsOpen" id="chat-actions"
                         class="absolute right-0 top-full z-10 mt-2 w-max rounded-xl border border-line bg-card p-1 shadow-lg dark:border-night-line dark:bg-night-raised dark:shadow-night-raised">
                         <button v-if="canEditRoomSettings" type="button"
                             class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-night-hover"
                             @click="openGroupSettings">
-                            <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M4 7h5m4 0h7M4 17h9m4 0h3" />
-                                <circle cx="11" cy="7" r="2" />
-                                <circle cx="15" cy="17" r="2" />
-                            </svg>
+                            <span class="app-icon fa-solid fa-sliders size-4 shrink-0 text-[1rem]" aria-hidden="true"></span>
                             {{ activeRoom.type === 'global' ? 'Настройки чата' : 'Настройки группы' }}
                         </button>
                         <button v-if="activeRoom?.can_send_system_message" type="button"
                             class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-night-hover"
                             @click="openSystemMessage">
-                            <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M3 9v6h6l9 4V5L9 9H3Zm4 6 2 5m12-10v4" />
-                            </svg>
+                            <span class="app-icon fa-solid fa-bullhorn size-4 shrink-0 text-[1rem]" aria-hidden="true"></span>
                             Системное сообщение
                         </button>
                     </div>
@@ -2447,26 +2423,12 @@ onUnmounted(() => {
                     title="Аудиозвонок"
                     @click="startCall('audio')"
                 >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                    </svg>
+                    <span class="app-icon fa-solid fa-phone h-5 w-5 text-[1.25rem]" aria-hidden="true"></span>
                 </button>
                 <button v-if="activeRoom?.type === 'direct'" type="button"
                     class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-pale dark:text-soft-sage dark:hover:bg-night-hover"
                     aria-label="Видеозвонок" title="Видеозвонок" @click="startCall('video')">
-                    <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-                        <rect x="3" y="6" width="13" height="12" rx="3" />
-                        <path d="m16 10 5-3v10l-5-3" />
-                    </svg>
+                    <span class="app-icon fa-solid fa-video size-5 text-[1.25rem]" aria-hidden="true"></span>
                 </button>
             </header>
 
@@ -2474,9 +2436,9 @@ onUnmounted(() => {
 
             <div
                 v-if="!isChatOpen"
-                class="flex flex-1 items-center justify-center px-4 text-center text-dim dark:text-soft-sage"
+                class="flex flex-1 items-center justify-center px-4"
             >
-                <p class="text-sm">Выберите чат из списка{{ isMobile ? '' : ' слева' }}</p>
+                <p class="chat-wallpaper-hint">Выберите чат из списка{{ isMobile ? '' : ' слева' }}</p>
             </div>
 
             <div v-else class="relative flex min-h-0 flex-1 w-full flex-col md:items-center">
