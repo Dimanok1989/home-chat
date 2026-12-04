@@ -81,6 +81,11 @@ class MessageAttachment extends Model
         return self::PLAYBACK_TYPES[$this->mime_type] ?? null;
     }
 
+    public function isVideo(): bool
+    {
+        return str_starts_with($this->mime_type, 'video/');
+    }
+
     public function toApiArray(): array
     {
         $isImage = $this->isImage();
@@ -96,6 +101,7 @@ class MessageAttachment extends Model
             'url' => $isImage ? $this->url() : $downloadUrl,
             'download_url' => $downloadUrl,
             'audio_url' => $this->playbackMimeType() !== null ? route('chat.files.audio', $this) : null,
+            'video_url' => $this->isVideo() ? route('chat.files.video', $this) : null,
             'mime_type' => $this->mime_type,
             'is_image' => $isImage,
             'original_name' => $this->original_name,

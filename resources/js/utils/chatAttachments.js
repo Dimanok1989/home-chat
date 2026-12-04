@@ -4,6 +4,11 @@ export function isChatImage(attachment) {
     return attachment.is_image ?? imageTypes.includes(attachment.mime_type);
 }
 
+export function formatVideoFormat(attachment) {
+    const extension = attachment.original_name.match(/\.([a-z0-9]+)$/i)?.[1];
+    return (extension ?? attachment.mime_type.slice('video/'.length)).toUpperCase();
+}
+
 export function formatFileSize(bytes) {
     const units = ['Б', 'КБ', 'МБ', 'ГБ'];
     let unit = 0;

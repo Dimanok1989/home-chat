@@ -40,4 +40,30 @@ class SystemMessageTest extends TestCase
         $this->actingAs($member)->getJson("/api/messages?room_id={$global->id}")
             ->assertOk()->assertJsonFragment(['body' => $body['body'], 'is_system' => true]);
     }
+
+    public function test_only_room_owners_can_delete_system_messages_in_their_rooms(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $outsider = User::factory()->create();
+        $global = ChatRoom::query()->global()->firstOrFail();
+        $global->update(['creator_id' => $owner->id]);
+        $group = ChatRoom::createGroup('Группа', [$member->id], $owner->id);
+
+        foreach ([$global, $group] as $room) {
+            $regular = $room->messages()->create(['user_id' => $member->id, 'body' => 'Сообщение участника']);
+            $system = $room->messages()->create(['body' => 'Системное сообщение']);
+            $url = "/api/messages/{$system->id}";
+
+            $this->actingAs($member)->deleteJson($url)->assertForbidden();
+            $this->actingAs($outsider)->deleteJson($url)->assertForbidden();
+            $this->actingAs($owner)->deleteJson("/api/messages/{$regular->id}")->assertForbidden();
+            $this->deleteJson($url)->assertOk()
+                ->assertJsonPath('id', $system->id)
+                ->assertJsonPath('last_message.id', $regular->id);
+            $this->assertSoftDeleted($system);
+
+            $this->actingAs($member)->deleteJson("/api/messages/{$regular->id}")->assertOk();
+        }
+    }
 }

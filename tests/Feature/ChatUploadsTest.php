@@ -162,6 +162,37 @@ class ChatUploadsTest extends TestCase
             ->assertExactJson(['previous' => null, 'next' => null]);
     }
 
+    public function test_video_attachments_allow_playback_and_seeking_only_for_chat_members(): void
+    {
+        Storage::fake('local');
+        $sender = User::factory()->create();
+        $recipient = User::factory()->create();
+        $outsider = User::factory()->create();
+        $room = ChatRoom::findOrCreateDirect($sender->id, $recipient->id);
+
+        $mp4 = pack('N', 24).'ftypisom'.pack('N', 0).'isommp42';
+        $this->actingAs($sender);
+        $video = $this->startUpload('Видео.mp4', strlen($mp4));
+        $this->sendPart($video, 0, $mp4)->assertOk();
+        $text = $this->startUpload('Документ.txt', 4);
+        $this->sendPart($text, 0, 'test')->assertOk();
+
+        $attachments = $this->postJson('/api/messages', [
+            'room_id' => $room->id,
+            'upload_ids' => [$video, $text],
+        ])->assertCreated()
+            ->assertJsonPath('message.attachments.1.video_url', null)
+            ->json('message.attachments');
+
+        $url = $attachments[0]['video_url'];
+        $this->actingAs($recipient)->get($url)->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $this->get($url, ['Range' => 'bytes=0-7'])->assertStatus(206)
+            ->assertHeader('Content-Range', 'bytes 0-7/'.strlen($mp4));
+        $this->get($attachments[0]['download_url'])->assertDownload();
+        $this->get(route('chat.files.video', $attachments[1]['id']))->assertNotFound();
+        $this->actingAs($outsider)->get($url)->assertNotFound();
+    }
+
     private function startUpload(string $name, int $size): string
     {
         return $this->postJson('/api/chat/uploads', ['name' => $name, 'size' => $size])

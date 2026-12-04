@@ -36,6 +36,7 @@ class MessageLinkPreviewReady implements ShouldBroadcastNow
         return [
             'message_id' => $this->message->id,
             'chat_room_id' => $this->message->chat_room_id,
+            'body' => $this->message->body,
             'link_preview' => $this->linkPreview->toApiArray(),
         ];
     }

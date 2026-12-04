@@ -5,16 +5,18 @@ import ChatAudioHeader from './chat/audio/ChatAudioHeader.vue';
 import { useMediaQuery } from '../composables/useMediaQuery';
 import { useToast } from '../composables/useToast';
 import { useBrowserNotification } from '../composables/useBrowserNotification';
-import { buildMessagePreview } from '../utils/chatFormat';
+import { buildMessagePreview, isCallMessage, isSystemMessage } from '../utils/chatFormat';
 import ChatCall from './call/ChatCall.vue';
 import ChatConfirmModal from './chat/modals/ChatConfirmModal.vue';
 import ChatCreateGroupModal from './chat/modals/ChatCreateGroupModal.vue';
 import ChatGroupSettingsModal from './chat/modals/ChatGroupSettingsModal.vue';
+import ChatEditMessageModal from './chat/modals/ChatEditMessageModal.vue';
 import ChatSystemMessageModal from './chat/modals/ChatSystemMessageModal.vue';
 import ChatDragOverlay from './chat/images/ChatDragOverlay.vue';
 import ChatImageContextMenu from './chat/images/ChatImageContextMenu.vue';
 import ChatRoomContextMenu from './chat/sidebar/ChatRoomContextMenu.vue';
 import ChatImageViewer from './chat/images/ChatImageViewer.vue';
+import ChatVideoViewer from './chat/video/ChatVideoViewer.vue';
 import ChatMessageInput from './chat/messages/ChatMessageInput.vue';
 import ChatMessageList from './chat/messages/ChatMessageList.vue';
 import ChatSendAttachmentsModal from './chat/images/ChatSendAttachmentsModal.vue';
@@ -55,7 +57,9 @@ const uploadProgress = ref(null);
 let attachmentSendController = null;
 const viewerOpen = ref(false);
 const viewerIndex = ref(0);
+const viewedVideo = ref(null);
 const contextMenu = ref(null);
+const editingMessage = ref(null);
 const roomContextMenu = ref(null);
 const replyingTo = ref(null);
 const highlightedMessageId = ref(null);
@@ -241,13 +245,13 @@ const chatActionsOpen = ref(false);
 const chatActions = ref(null);
 const chatActionsToggle = ref(null);
 const canEditRoomSettings = computed(() => Boolean(activeRoom.value?.can_edit_room_settings));
-const hasRoomDetails = computed(() => ['group', 'global'].includes(activeRoom.value?.type));
-const roomDetailsLabel = computed(() => activeRoom.value?.type === 'global' ? 'О чате' : 'О группе');
+const hasRoomDetails = computed(() => Boolean(activeRoom.value?.id));
+const roomDetailsLabel = computed(() => activeRoom.value?.type === 'group' ? 'О группе' : 'О чате');
 
 watch(activeRoomId, () => {
     showGroupSettings.value = false;
     showSystemMessage.value = false;
-    showGroupDetails.value = false;
+    showGroupDetails.value = !isMobile.value && activeRoom.value?.type === 'global';
     chatActionsOpen.value = false;
 });
 
@@ -553,6 +557,7 @@ function updateRoomPreview(message) {
     }
 
     room.last_message = {
+        id: message.id,
         preview: buildMessagePreview(message),
         user_id: message.user_id ?? null,
         user_name: message.user_name ?? null,
@@ -580,17 +585,19 @@ function updateRoomAfterDelete(payload) {
     sortRooms();
 }
 
-function applyLinkPreviewToMessage(messageId, preview) {
+function applyLinkPreviewToMessage(messageId, payload) {
     const index = messages.value.findIndex((item) => Number(item.id) === messageId);
 
     if (index === -1) {
         return false;
     }
 
-    messages.value[index] = {
-        ...messages.value[index],
-        link_preview: preview,
-    };
+    if (payload.body === undefined || messages.value[index].body === payload.body) {
+        messages.value[index] = {
+            ...messages.value[index],
+            link_preview: payload.link_preview,
+        };
+    }
 
     return true;
 }
@@ -975,8 +982,8 @@ function handleMessageLinkPreviewReady(payload) {
         return;
     }
 
-    if (!applyLinkPreviewToMessage(messageId, preview)) {
-        pendingLinkPreviews.set(messageId, preview);
+    if (!applyLinkPreviewToMessage(messageId, payload)) {
+        pendingLinkPreviews.set(messageId, payload);
     }
 }
 
@@ -1003,6 +1010,37 @@ function handleMessageSent(payload) {
         appendMessage(payload);
     } else {
         showNewMessageNotification(payload);
+    }
+}
+
+function handleMessageEdited(payload) {
+    const roomId = Number(payload.chat_room_id);
+    const messageId = Number(payload.id);
+    const room = rooms.value.find((item) => item.id === roomId);
+
+    if (Number(room?.last_message?.id) === messageId) {
+        room.last_message = { ...room.last_message, preview: payload.preview };
+    }
+
+    if (roomId !== Number(activeRoomId.value)) {
+        return;
+    }
+
+    for (const message of messages.value) {
+        if (Number(message.id) === messageId && (
+            message.body !== payload.body || message.edited_at !== payload.edited_at || payload.link_preview
+        )) {
+            message.body = payload.body;
+            message.edited_at = payload.edited_at;
+            message.link_preview = payload.link_preview;
+        }
+        if (Number(message.reply_to?.id) === messageId) {
+            message.reply_to.preview = payload.preview;
+        }
+    }
+
+    if (Number(replyingTo.value?.id) === messageId) {
+        replyingTo.value.body = payload.body;
     }
 }
 
@@ -1219,6 +1257,7 @@ function subscribeUserChannel() {
         .listen('.ChatRoomRemoved', handleChatRoomRemoved)
         .listen('.MessageSent', handleMessageSent)
         .listen('.MessageDeleted', handleMessageDeleted)
+        .listen('.MessageEdited', handleMessageEdited)
         .listen('.MessagesRead', handleMessagesRead)
         .listen('.GroupSettingsUpdated', applyGroupSettings)
         .listen('.MessageLinkPreviewReady', handleMessageLinkPreviewReady)
@@ -1292,6 +1331,7 @@ function subscribeRoomPresence(roomId) {
         .listenForWhisper('typing', (event) => handlePeerTyping(roomId, event))
         .listen('.MessageSent', handleMessageSent)
         .listen('.MessageDeleted', handleMessageDeleted)
+        .listen('.MessageEdited', handleMessageEdited)
         .listen('.MessagesRead', handleMessagesRead)
         .listen('.GroupSettingsUpdated', applyGroupSettings)
         .listen('.MessageLinkPreviewReady', handleMessageLinkPreviewReady)
@@ -1440,6 +1480,7 @@ async function selectRoom(roomId) {
     const isSameRoom = roomId === activeRoomId.value;
 
     if (isSameRoom && (!isMobile.value || mobileChatOpen.value)) {
+        if (!isMobile.value && activeRoom.value?.type === 'global') showGroupDetails.value = true;
         return;
     }
 
@@ -1878,6 +1919,13 @@ function handleDrop(event) {
 }
 
 function openViewer(attachment) {
+    if (attachment.video_url) {
+        closeViewer();
+        if (chatAudio.playing.value) chatAudio.toggle();
+        viewedVideo.value = attachment;
+        return;
+    }
+
     const index = allChatImages.value.findIndex((item) => item.id === attachment.id);
 
     if (index === -1) {
@@ -1926,15 +1974,20 @@ function showContextMenu(event, payload) {
     hideRoomContextMenu();
 
     const message = payload?.message ?? null;
+    const isCall = isCallMessage(message);
 
     contextMenu.value = {
         x: event.clientX,
         y: event.clientY,
-        image: payload?.image ?? null,
+        image: isCall ? null : (payload?.image ?? null),
         messageId: message?.id ?? null,
         message,
-        canDelete: Boolean(message?.is_mine && !message?.is_system),
-        canReply: Boolean(message && !message?.is_system),
+        canDelete: Boolean(message && (isSystemMessage(message)
+            ? canEditRoomSettings.value
+            : message.is_mine)),
+        canReply: Boolean(message && !message.is_system && !isCall),
+        canEdit: Boolean(message?.is_mine && !message.is_system && !isCall
+            && Date.now() < Date.parse(message.created_at) + 60 * 60 * 1000),
     };
 }
 
@@ -1952,6 +2005,31 @@ function showContextMenuFromViewer(event, image) {
         },
         image,
     });
+}
+
+function editMessage(message) {
+    hideAllContextMenus();
+    editingMessage.value = message;
+}
+
+async function saveMessageEdit(body) {
+    const response = await fetch(`/api/messages/${editingMessage.value.id}`, {
+        method: 'PATCH',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ body }),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.message) {
+        throw new Error(data.errors?.body?.[0] ?? data.message ?? 'Не удалось изменить сообщение');
+    }
+
+    handleMessageEdited(data.message);
 }
 
 function replyToMessage(message) {
@@ -2222,12 +2300,15 @@ async function confirmDeleteRoom() {
     }
 }
 
-watch(viewerOpen, (open) => {
-    document.body.style.overflow = open ? 'hidden' : '';
+watch(activeRoomId, () => { viewedVideo.value = null; });
+
+watch([viewerOpen, viewedVideo], ([imageOpen, video]) => {
+    document.body.style.overflow = imageOpen || video ? 'hidden' : '';
 });
 
 watch(isMobile, (mobile) => {
     if (mobile) {
+        showGroupDetails.value = false;
         mobileChatOpen.value = Boolean(activeRoomId.value || pendingDirectUser.value);
         syncUrlWithRoom(activeRoomId.value, { replace: true });
     }
@@ -2368,7 +2449,9 @@ onUnmounted(() => {
                         :aria-expanded="showGroupDetails" :aria-controls="showGroupDetails ? 'group-details' : undefined"
                         :aria-label="roomDetailsLabel" :title="roomDetailsLabel"
                         @click="showGroupDetails = !showGroupDetails">
-                        <ChatUserAvatar :avatar-url="activeRoom.avatar_url" :name="activeRoom.title" size="sm" />
+                        <ChatUserAvatar :avatar-url="activeRoom.avatar_url ?? activeRoom.peer?.avatar_url"
+                            :name="activeRoom.title" :initial="activeRoom.peer?.initial"
+                            :online="activeRoom.type === 'direct' && activePeerOnline" size="sm" />
                     </button>
                     <ChatUserAvatar
                         v-else
@@ -2456,6 +2539,7 @@ onUnmounted(() => {
                         :last-read-message-id-by-others="lastReadMessageIdByOthers"
                         :live-read-times="liveReadTimes"
                         :show-avatars="activeRoom?.type !== 'direct'"
+                        :can-delete-system-messages="canEditRoomSettings"
                         :loading-older="loadingOlder"
                         :loading="!initialLoadDone"
                         :highlighted-message-id="highlightedMessageId"
@@ -2534,6 +2618,13 @@ onUnmounted(() => {
                 @saved="applyGroupSettings"
             />
 
+            <ChatEditMessageModal
+                v-if="editingMessage"
+                :message="editingMessage"
+                :save="saveMessageEdit"
+                @close="editingMessage = null"
+            />
+
             <ChatSystemMessageModal
                 v-if="showSystemMessage && activeRoom?.can_send_system_message"
                 :key="activeRoomId"
@@ -2588,6 +2679,7 @@ onUnmounted(() => {
                 @copy="copyImageToClipboard"
                 @save="saveImage"
                 @delete="deleteMessage"
+                @edit="editMessage"
                 @reply="replyToMessage"
             />
 
@@ -2604,6 +2696,11 @@ onUnmounted(() => {
                 @go-newer="viewerGoNewer"
                 @go-older="viewerGoOlder"
                 @show-context-menu="showContextMenuFromViewer"
+            />
+            <ChatVideoViewer
+                v-if="viewedVideo"
+                :attachment="viewedVideo"
+                @close="viewedVideo = null"
             />
         </Teleport>
     </div>

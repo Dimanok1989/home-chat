@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue';
+import ChatSidebarMenuRow from '../sidebar/menu/ChatSidebarMenuRow.vue';
 import ChatImageContextMenuCopyItem from './menu/ChatImageContextMenuCopyItem.vue';
 import ChatImageContextMenuDeleteItem from './menu/ChatImageContextMenuDeleteItem.vue';
 import ChatImageContextMenuReplyItem from './menu/ChatImageContextMenuReplyItem.vue';
@@ -12,7 +13,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['copy', 'delete', 'reply', 'save']);
+const emit = defineEmits(['copy', 'delete', 'edit', 'reply', 'save']);
 
 const menuRef = ref(null);
 const menuStyle = ref({ left: '0px', top: '0px', visibility: 'hidden' });
@@ -72,8 +73,16 @@ watch(() => props.contextMenu, async (menu) => {
             @click="emit('reply', contextMenu.message)"
         />
 
+        <ChatSidebarMenuRow v-if="contextMenu.canEdit"
+            @click="emit('edit', contextMenu.message)">
+            <template #icon>
+                <span class="app-icon fa-solid fa-pen h-4 w-4" aria-hidden="true"></span>
+            </template>
+            Изменить
+        </ChatSidebarMenuRow>
+
         <hr
-            v-if="contextMenu.canReply && (contextMenu.image?.url || contextMenu.canDelete)"
+            v-if="(contextMenu.canReply || contextMenu.canEdit) && (contextMenu.image?.url || contextMenu.canDelete)"
             class="my-1 border-t border-line dark:border-night-line"
         />
 

@@ -30,6 +30,7 @@ class Message extends Model
         return [
             'created_at' => 'datetime',
             'first_read_at' => 'datetime',
+            'edited_at' => 'datetime',
         ];
     }
 
@@ -93,7 +94,7 @@ class Message extends Model
     }
 
     /**
-     * @return array{preview: string, user_id: int|null, user_name: string|null, created_at: string|null}
+     * @return array{id: int, preview: string, user_id: int|null, user_name: string|null, created_at: string|null}
      */
     public static function previewPayload(self $message): array
     {
@@ -125,6 +126,7 @@ class Message extends Model
         }
 
         return [
+            'id' => $message->id,
             'preview' => $preview,
             'user_id' => $message->user_id,
             'user_name' => $message->user?->name,

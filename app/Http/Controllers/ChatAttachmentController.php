@@ -28,6 +28,13 @@ class ChatAttachmentController extends Controller
         return $this->serve($request, $attachment, $mime);
     }
 
+    public function video(Request $request, MessageAttachment $attachment): BinaryFileResponse
+    {
+        abort_unless($attachment->isVideo(), 404);
+
+        return $this->serve($request, $attachment, $attachment->mime_type);
+    }
+
     public function audioNeighbors(Request $request, MessageAttachment $attachment): JsonResponse
     {
         abort_if($attachment->playbackMimeType() === null, 404);

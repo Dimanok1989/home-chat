@@ -2,8 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import ChatSidebarMenuRow from './ChatSidebarMenuRow.vue';
 import ChatSidebarMenuProfileItem from './ChatSidebarMenuProfileItem.vue';
-import ChatSidebarMenuLogoutItem from './ChatSidebarMenuLogoutItem.vue';
-import ChatConfirmModal from '../../modals/ChatConfirmModal.vue';
+import ChatSidebarMenuInviteItem from './ChatSidebarMenuInviteItem.vue';
 
 defineProps({
     avatarUrl: {
@@ -20,11 +19,10 @@ defineProps({
     },
 });
 
-const emit = defineEmits(['openProfile', 'openSettings', 'logout']);
+const emit = defineEmits(['openProfile', 'openSettings', 'openInvite']);
 
 const menuOpen = ref(false);
 const menuRef = ref(null);
-const showLogoutConfirm = ref(false);
 
 function toggleMenu() {
     menuOpen.value = !menuOpen.value;
@@ -44,18 +42,9 @@ function handleOpenSettings() {
     emit('openSettings');
 }
 
-function handleLogoutClick() {
+function handleOpenInvite() {
     closeMenu();
-    showLogoutConfirm.value = true;
-}
-
-function handleLogoutConfirm() {
-    showLogoutConfirm.value = false;
-    emit('logout');
-}
-
-function handleLogoutCancel() {
-    showLogoutConfirm.value = false;
+    emit('openInvite');
 }
 
 function handleDocumentClick(event) {
@@ -104,20 +93,7 @@ onUnmounted(() => {
                 </template>
                 Настройки
             </ChatSidebarMenuRow>
-            <hr class="my-1 border-t border-line dark:border-night-line"/>
-            <ChatSidebarMenuLogoutItem @click="handleLogoutClick" />
+            <ChatSidebarMenuInviteItem @click="handleOpenInvite" />
         </div>
-
-        <Teleport to="body">
-            <ChatConfirmModal
-                :show="showLogoutConfirm"
-                title="Выход"
-                message="Вы точно хотите выполнить выход?"
-                confirm-label="Выйти"
-                cancel-label="Отмена"
-                @close="handleLogoutCancel"
-                @confirm="handleLogoutConfirm"
-            />
-        </Teleport>
     </div>
 </template>

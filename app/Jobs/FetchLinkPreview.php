@@ -9,6 +9,7 @@ use App\Support\LinkPreviewUrlGuard;
 use App\Support\MessageUrlExtractor;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 
 class FetchLinkPreview implements ShouldQueue
 {
@@ -57,10 +58,32 @@ class FetchLinkPreview implements ShouldQueue
             return;
         }
 
-        if ($message !== null && $message->link_preview_id !== $preview->id) {
-            $message->forceFill([
-                'link_preview_id' => $preview->id,
-            ])->save();
+        if ($message !== null) {
+            $message = DB::transaction(function () use ($message, $url, $preview) {
+                $current = Message::query()->lockForUpdate()->find($message->id);
+
+                if ($current === null || MessageUrlExtractor::singleUrl($current->body) !== $url) {
+                    return null;
+                }
+
+                if ($current->link_preview_id !== $preview->id) {
+                    $current->forceFill(['link_preview_id' => $preview->id])->save();
+                }
+
+                return $current;
+            });
+
+            if ($message === null) {
+                return;
+            }
+
+            if ($this->shouldBroadcast && ($this->broadcastMessageId === null || $this->broadcastMessageId === $message->id)) {
+                broadcast(new MessageLinkPreviewReady($message, $preview->fresh()));
+            }
+
+            if ($this->broadcastMessageId === null || $this->broadcastMessageId === $message->id) {
+                return;
+            }
         }
 
         if (! $this->shouldBroadcast) {

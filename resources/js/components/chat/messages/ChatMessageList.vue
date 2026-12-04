@@ -13,6 +13,7 @@ const props = defineProps({
     },
     liveReadTimes: { type: Map, default: () => new Map() },
     lastReadMessageIdByOthers: { type: Number, default: 0 },
+    canDeleteSystemMessages: { type: Boolean, default: false },
     showAvatars: { type: Boolean, default: true },
     loadingOlder: {
         type: Boolean,
@@ -88,6 +89,7 @@ defineExpose({
                 :read-by-others="message.is_mine && (Boolean(message.first_read_at) || message.id <= lastReadMessageIdByOthers)"
                 :read-at="message.is_mine ? (message.first_read_at ?? liveReadTimes.get(Number(message.id))) : null"
                 :show-avatars="showAvatars"
+                :can-delete-system-messages="canDeleteSystemMessages"
                 :class="{ 'message-group-continuation': groupedWithPrevious }"
                 :ends-group="endsGroup"
                 :highlighted="highlightedMessageId === message.id"

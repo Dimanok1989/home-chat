@@ -29,19 +29,6 @@ class InvitationToken extends Model
 
     public function isValid(): bool
     {
-        if ($this->used_at !== null) {
-            return false;
-        }
-
-        if ($this->expires_at !== null && $this->expires_at->isPast()) {
-            return false;
-        }
-
-        return true;
-    }
-
-    public function markAsUsed(): void
-    {
-        $this->update(['used_at' => now()]);
+        return $this->used_at === null && $this->expires_at?->isFuture() === true;
     }
 }

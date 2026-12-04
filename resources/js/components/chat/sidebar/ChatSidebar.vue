@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { formatTime } from '../../../utils/chatFormat';
 import ChatEditProfileModal from './ChatEditProfileModal.vue';
+import ChatInvitePage from './ChatInvitePage.vue';
 import ChatSidebarMenu from './menu/ChatSidebarMenu.vue';
 import ChatSidebarProfile from './ChatSidebarProfile.vue';
 import { useTheme } from '../../../composables/useTheme';
@@ -390,6 +391,7 @@ async function logout() {
     form.appendChild(tokenInput);
 
     document.body.appendChild(form);
+    window.Echo?.disconnect();
     form.submit();
 }
 
@@ -454,7 +456,7 @@ onUnmounted(() => {
                     :avatar-initial="menuAvatar.initial"
                     @open-profile="openProfile"
                     @open-settings="openSettings"
-                    @logout="logout"
+                    @open-invite="sidebarView = 'invite'"
                 />
 
                 <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 text-dim focus-within:ring-2 focus-within:ring-sage dark:bg-night-inset dark:text-soft-sage">
@@ -490,6 +492,11 @@ onUnmounted(() => {
                 @back="backToChats"
                 @logout="logout"
                 @edit="openEditProfile"
+            />
+
+            <ChatInvitePage
+                v-else-if="sidebarView === 'invite'"
+                @back="backToChats"
             />
 
             <ChatSidebarSettings

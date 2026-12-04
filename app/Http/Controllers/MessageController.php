@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\MessageDeleted;
+use App\Events\MessageEdited;
 use App\Events\MessageSent;
 use App\Jobs\FetchLinkPreview;
 use App\Models\ChatRoom;
@@ -303,20 +304,85 @@ class MessageController extends Controller
         return response()->json(['message' => $this->formatMessage($message, $request->user()->id)], 201);
     }
 
+    public function update(Request $request, Message $message): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'body' => ['present', 'nullable', 'string', 'max:1000'],
+        ]);
+        $body = trim($validated['body'] ?? '');
+        $body = $body === '' ? null : $body;
+
+        [$message, $changed, $urlChanged] = DB::transaction(function () use ($message, $user, $body) {
+            $message = Message::query()->lockForUpdate()->findOrFail($message->id);
+            $room = $message->chatRoom;
+
+            abort_unless($message->user_id === $user->id && $room?->isAccessibleBy($user), 403);
+
+            $editedAt = now();
+            abort_if(
+                $editedAt->greaterThanOrEqualTo($message->created_at->copy()->addHour()),
+                403,
+                'Сообщение можно изменить в течение часа после отправки.',
+            );
+
+            if ($body === null && ! $message->attachments()->exists()) {
+                throw ValidationException::withMessages([
+                    'body' => ['Укажите текст сообщения.'],
+                ]);
+            }
+
+            if ($message->body === $body) {
+                return [$message, false, false];
+            }
+
+            DB::table('message_edits')->insert([
+                'message_id' => $message->id,
+                'previous_body' => $message->body,
+                'created_at' => $editedAt,
+            ]);
+
+            $urlChanged = MessageUrlExtractor::singleUrl($message->body) !== MessageUrlExtractor::singleUrl($body);
+            $message->body = $body;
+            $message->edited_at = $editedAt;
+            if ($urlChanged) {
+                $message->link_preview_id = null;
+            }
+            $message->save();
+
+            return [$message, true, $urlChanged];
+        });
+
+        $event = new MessageEdited($message);
+
+        if ($changed) {
+            try {
+                broadcast($event);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+
+            if ($urlChanged && $message->attachments->isEmpty() && MessageUrlExtractor::singleUrl($body) !== null) {
+                FetchLinkPreview::dispatch($message->id);
+            }
+        }
+
+        return response()->json(['message' => $event->broadcastWith()]);
+    }
+
     public function destroy(Message $message): JsonResponse
     {
         /** @var User $user */
         $user = Auth::user();
 
-        if ($message->user_id !== $user->id) {
-            abort(403);
-        }
-
         $room = $message->chatRoom;
 
-        if ($room === null || ! $room->isAccessibleBy($user)) {
-            abort(403);
-        }
+        abort_unless($room !== null && $room->isAccessibleBy($user), 403);
+        abort_unless(
+            $message->user_id === $user->id
+                || ($message->user_id === null && $room->canEditRoomSettings($user)),
+            403,
+        );
 
         $messageId = $message->id;
         $roomId = $room->id;
@@ -378,6 +444,7 @@ class MessageController extends Controller
             'user_initial' => $message->user?->initial(),
             'body' => $message->body,
             'created_at' => $message->created_at?->toIso8601String(),
+            'edited_at' => $message->edited_at?->toIso8601String(),
             'is_mine' => $isMine,
             'first_read_at' => $isMine ? $message->first_read_at?->toIso8601String() : null,
             'is_system' => $userName === null,

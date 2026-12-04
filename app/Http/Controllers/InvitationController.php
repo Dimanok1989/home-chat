@@ -10,135 +10,115 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class InvitationController extends Controller
 {
-    /**
-     * Show the invitation management page (Vue SPA).
-     */
-    public function index(): View
-    {
-        return view('chat');
-    }
-
-    /**
-     * Generate a new invitation token.
-     */
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'expires_in_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
-        ]);
-
-        /** @var User $user */
-        $user = Auth::user();
-
-        $token = Str::random(64);
-        $expiresAt = $request->input('expires_in_hours')
-            ? now()->addHours((int) $request->input('expires_in_hours'))
-            : now()->addDays(7); // default: 7 days
-
         $invitation = InvitationToken::query()->create([
-            'token' => $token,
-            'created_by' => $user->id,
-            'expires_at' => $expiresAt,
+            'token' => Str::random(64),
+            'created_by' => $request->user()->id,
+            'expires_at' => now()->addMinutes(15),
         ]);
-
-        $url = route('register.invite', ['token' => $token]);
 
         return response()->json([
             'invitation' => [
-                'id' => $invitation->id,
-                'token' => $token,
-                'url' => $url,
-                'expires_at' => $invitation->expires_at->toIso8601String(),
-                'used_at' => $invitation->used_at,
-                'created_at' => $invitation->created_at->toIso8601String(),
-            ],
-        ]);
-    }
-
-    /**
-     * List active (unused, not expired) invitation tokens.
-     */
-    public function indexTokens(Request $request): JsonResponse
-    {
-        /** @var User $user */
-        $user = Auth::user();
-
-        $invitations = InvitationToken::query()
-            ->where('created_by', $user->id)
-            ->whereNull('used_at')
-            ->where(function ($query) {
-                $query->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', now());
-            })
-            ->orderByDesc('created_at')
-            ->get()
-            ->map(fn (InvitationToken $invitation) => [
-                'id' => $invitation->id,
-                'token' => $invitation->token,
                 'url' => route('register.invite', ['token' => $invitation->token]),
-                'expires_at' => $invitation->expires_at?->toIso8601String(),
-                'created_at' => $invitation->created_at->toIso8601String(),
-            ]);
-
-        return response()->json(['invitations' => $invitations]);
+                'expires_at' => $invitation->expires_at->toIso8601String(),
+            ],
+        ], 201);
     }
 
-    /**
-     * Show the registration form for invited users.
-     */
-    public function showRegistrationForm(string $token): View|RedirectResponse
+    public function showRegistrationForm(string $token): Response|RedirectResponse
     {
-        if (Auth::check()) {
-            return redirect('/chat');
-        }
-
         $invitation = InvitationToken::query()->where('token', $token)->first();
 
-        if (! $invitation || ! $invitation->isValid()) {
-            return redirect('/')->withErrors(['link' => 'Ссылка приглашения недействительна или истекла.']);
+        if (! $invitation?->isValid()) {
+            return $this->invalidInvitation();
         }
 
-        return view('register', ['token' => $token]);
+        return response()->view('register', ['token' => $token])
+            ->header('Cache-Control', 'no-store')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
-    /**
-     * Register a new user via invitation.
-     */
-    public function register(Request $request): RedirectResponse
+    public function register(Request $request, string $token): RedirectResponse
     {
-        $validated = $request->validate([
-            'token' => ['required', 'string', 'exists:invitation_tokens,token'],
-            'username' => ['required', 'string', 'max:255', 'unique:users,username'],
-            'name' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
-        ]);
+        $invitation = InvitationToken::query()->where('token', $token)->first();
 
-        $invitation = InvitationToken::query()->where('token', $validated['token'])->first();
-
-        if (! $invitation || ! $invitation->isValid()) {
-            return back()->withErrors(['token' => 'Ссылка приглашения недействительна или истекла.']);
+        if (! $invitation?->isValid()) {
+            return $this->invalidInvitation();
         }
 
-        $user = DB::transaction(function () use ($validated, $invitation) {
-            $user = User::query()->create([
-                'username' => $validated['username'],
-                'name' => $validated['name'],
-                'password' => bcrypt($validated['password']),
-            ]);
+        $validated = $request->validate([
+            'username' => ['required', 'string', 'max:255', 'unique:users,username'],
+            'name' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string', 'min:6', 'max:72', 'confirmed'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
+        ]);
 
-            $invitation->markAsUsed();
+        $avatarPath = null;
 
-            return $user;
-        });
+        try {
+            $user = DB::transaction(function () use ($request, $invitation, $validated, &$avatarPath) {
+                $now = now();
+                $claimed = InvitationToken::query()
+                    ->whereKey($invitation->id)
+                    ->whereNull('used_at')
+                    ->where('expires_at', '>', $now)
+                    ->update(['used_at' => $now]);
 
-        // Send a system message to the global chat about the new user
+                if (! $claimed) {
+                    return null;
+                }
+
+                if ($file = $request->file('avatar')) {
+                    $avatarPath = $file->store('avatars', 'local');
+
+                    if ($avatarPath === false) {
+                        throw ValidationException::withMessages(['avatar' => 'Не удалось сохранить фото.']);
+                    }
+                }
+
+                $user = User::query()->create([
+                    'username' => $validated['username'],
+                    'name' => $validated['name'],
+                    'password' => $validated['password'],
+                    'avatar_path' => $avatarPath,
+                ]);
+
+                $globalRooms = ChatRoom::query()->global()->withMax('messages', 'id')->get();
+
+                foreach ($globalRooms as $room) {
+                    $room->users()->attach($user->id, [
+                        'last_read_message_id' => $room->messages_max_id,
+                    ]);
+                }
+
+                return $user;
+            });
+        } catch (Throwable $exception) {
+            if ($avatarPath) {
+                Storage::disk('local')->delete($avatarPath);
+            }
+
+            throw $exception;
+        }
+
+        if (! $user) {
+            return $this->invalidInvitation();
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
         $globalRoom = ChatRoom::query()->where('type', ChatRoom::TYPE_GLOBAL)->first();
 
         if ($globalRoom) {
@@ -148,13 +128,15 @@ class InvitationController extends Controller
                 'body' => 'Новый пользователь [['.$user->name.'|'.$user->id.']] зарегистрировался.',
             ]);
 
-            broadcast(new MessageSent($message));
+            rescue(fn () => MessageSent::dispatch($message));
         }
 
-        // Log the user in
-        Auth::login($user);
-        $request->session()->regenerate();
-
         return redirect('/chat');
+    }
+
+    private function invalidInvitation(): RedirectResponse
+    {
+        return redirect()->route('login')
+            ->withErrors(['link' => 'Ссылка приглашения недействительна или истекла.']);
     }
 }

@@ -11,6 +11,6 @@ defineEmits(['click']);
                 <span class="app-icon fa-solid fa-user-plus h-4 w-4 text-[1rem]" aria-hidden="true"></span>
             </span>
         </template>
-        Пригласить пользователя
+        Пригласить в чат
     </ChatSidebarMenuRow>
 </template>

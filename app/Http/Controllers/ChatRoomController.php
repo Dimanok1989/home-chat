@@ -40,6 +40,29 @@ class ChatRoomController extends Controller
         ]);
     }
 
+    public function members(Request $request, ChatRoom $room): JsonResponse
+    {
+        abort_unless($room->isAccessibleBy($request->user()), 403);
+
+        $validated = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
+        $search = trim($validated['search'] ?? '');
+        $members = $room->users()
+            ->when($search !== '', fn ($query) => $query->whereLike('users.name', '%'.$search.'%'))
+            ->orderByRaw('CASE WHEN users.last_seen_at IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('users.last_seen_at')
+            ->orderByDesc('users.updated_at')
+            ->orderByDesc('users.id')
+            ->limit(40)
+            ->get();
+
+        return response()->json([
+            'members' => $members->map(fn (User $member) => [
+                ...$member->toPeerPayload(),
+                'last_seen_at' => $member->last_seen_at?->toISOString(),
+            ]),
+        ]);
+    }
+
     public function storeDirect(Request $request): JsonResponse
     {
         $validated = $request->validate([

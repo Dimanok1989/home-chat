@@ -28,9 +28,8 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('register.invite.submit', ['token' => $token]) }}" class="space-y-5">
+                <form method="POST" enctype="multipart/form-data" action="{{ route('register.invite.submit', ['token' => $token]) }}" class="space-y-5">
                     @csrf
-                    <input type="hidden" name="token" value="{{ $token }}">
 
                     <div>
                         <label for="username" class="mb-2 block text-sm font-medium text-ink">Логин</label>
@@ -84,6 +83,19 @@
                             class="w-full rounded-xl border border-soft-sage px-4 py-3 text-sm outline-none focus:border-sage focus:ring-2 focus:ring-line"
                             placeholder="Повторите пароль"
                         >
+                    </div>
+
+                    <div>
+                        <label for="avatar" class="mb-2 block text-sm font-medium text-ink">Фото профиля</label>
+                        <input
+                            id="avatar"
+                            name="avatar"
+                            type="file"
+                            accept="image/*"
+                            aria-describedby="avatar-hint"
+                            class="w-full rounded-xl border border-soft-sage px-4 py-3 text-sm"
+                        >
+                        <p id="avatar-hint" class="mt-1 text-xs text-dim">По желанию. До 2 МБ.</p>
                     </div>
 
                     <button

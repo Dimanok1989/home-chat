@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { isChatImage } from '../../../utils/chatAttachments';
 import { formatDateTime, isSystemMessage, isCallMessage, parseCallMessage, parseRegistrationMessage } from '../../../utils/chatFormat';
 import ChatMessageReplyQuote from './ChatMessageReplyQuote.vue';
 import ChatUserAvatar from '../shared/ChatUserAvatar.vue';
@@ -15,6 +16,7 @@ const props = defineProps({
     },
     readAt: { type: String, default: null },
     readByOthers: { type: Boolean, default: false },
+    canDeleteSystemMessages: { type: Boolean, default: false },
     showAvatars: { type: Boolean, default: true },
     endsGroup: { type: Boolean, default: true },
     highlighted: {
@@ -34,6 +36,8 @@ const regUserMenuX = ref(0);
 const regUserMenuY = ref(0);
 
 const callInfo = computed(() => parseCallMessage(props.message));
+const hasImage = computed(() => props.message.attachments?.some(isChatImage));
+const showTimeOnImage = computed(() => hasImage.value && !props.message.body?.trim());
 
 const regUser = computed(() => {
     if (!isSystemMessage(props.message)) return null;
@@ -41,7 +45,9 @@ const regUser = computed(() => {
 });
 
 function messageCanShowContextMenu(msg) {
-    return !isSystemMessage(msg) && !isCallMessage(msg);
+    return isSystemMessage(msg)
+        ? props.canDeleteSystemMessages
+        : !isCallMessage(msg) || msg.is_mine;
 }
 
 function handleImageClick(attachment) {
@@ -61,6 +67,7 @@ function handleMessageContextMenu(event) {
         return;
     }
 
+    event.preventDefault();
     emit('showContextMenu', event, {
         message: props.message,
     });
@@ -122,7 +129,9 @@ function handleStartDirectToRegUser() {
         <div
             v-if="isSystemMessage(message)"
             :title="formatDateTime(message.created_at)"
-            class="max-w-[85%] cursor-default rounded-3xl bg-surface/65 px-5 py-3 text-center text-sm text-ink dark:bg-night-panel dark:text-pale"
+            class="max-w-[85%] rounded-3xl bg-surface/65 px-5 py-3 text-center text-sm text-ink dark:bg-night-panel dark:text-pale"
+            :class="canDeleteSystemMessages ? 'cursor-context-menu' : 'cursor-default'"
+            @contextmenu="handleMessageContextMenu"
         >
             <ChatMessageAttachments
                 v-if="message.attachments?.length"
@@ -138,7 +147,7 @@ function handleStartDirectToRegUser() {
                 <ChatLinkifiedText :text="message.body" />
             </p>
             <ChatMessageTimestamp v-if="message.body && !regUser && !message.link_preview"
-                :created-at="message.created_at" />
+                :created-at="message.created_at" :edited-at="message.edited_at" />
 
             <p
                 v-if="message.body && regUser"
@@ -190,6 +199,7 @@ function handleStartDirectToRegUser() {
                 :class="message.is_mine
                     ? 'bg-pale text-ink dark:bg-night-outgoing dark:text-canvas'
                     : 'border border-line bg-card text-ink dark:border-night-line dark:bg-night-incoming dark:text-canvas'"
+                @contextmenu="handleMessageContextMenu"
             >
                 <!-- Call icon -->
                 <div
@@ -222,7 +232,7 @@ function handleStartDirectToRegUser() {
                 </div>
 
                 <ChatMessageTimestamp class="ml-auto shrink-0 self-end"
-                    :created-at="message.created_at" :is-mine="message.is_mine"
+                    :created-at="message.created_at" :edited-at="message.edited_at" :is-mine="message.is_mine"
                     :read-by-others="readByOthers" :read-at="readAt" />
             </div>
         </div>
@@ -271,8 +281,9 @@ function handleStartDirectToRegUser() {
             </div>
 
             <div
-                class="message-bubble relative min-w-0 rounded-2xl px-3 py-1.5 shadow-xs dark:hover:ring-1 dark:hover:ring-night-hover"
+                class="message-bubble relative min-w-0 rounded-2xl shadow-xs dark:hover:ring-1 dark:hover:ring-night-hover"
                 :class="[
+                    hasImage ? (showTimeOnImage ? 'p-[1px]' : 'px-[1px] pt-[1px] pb-1.5') : 'px-3 py-1.5',
                     message.is_mine
                         ? 'bg-pale text-ink dark:bg-night-outgoing dark:text-canvas'
                         : 'border border-line bg-card text-ink dark:border-night-line dark:bg-night-incoming dark:text-canvas',
@@ -298,15 +309,20 @@ function handleStartDirectToRegUser() {
                     :attachments="message.attachments"
                     @open-viewer="handleImageClick"
                     @image-context-menu="handleImageContextMenu"
-                />
+                >
+                    <template v-if="showTimeOnImage" #image-overlay>
+                        <ChatMessageTimestamp :created-at="message.created_at" :edited-at="message.edited_at" :is-mine="message.is_mine"
+                            :read-by-others="readByOthers" :read-at="readAt" on-image />
+                    </template>
+                </ChatMessageAttachments>
 
-                <p v-if="message.body" class="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm">
+                <p v-if="message.body && !showTimeOnImage" class="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm">
                     <ChatLinkifiedText :text="message.body" />
                 </p>
 
                 <ChatLinkPreview v-if="message.link_preview" :preview="message.link_preview" :is-mine="message.is_mine" />
 
-                <ChatMessageTimestamp :created-at="message.created_at" :is-mine="message.is_mine"
+                <ChatMessageTimestamp v-if="!showTimeOnImage" :created-at="message.created_at" :edited-at="message.edited_at" :is-mine="message.is_mine"
                     :read-by-others="readByOthers" :read-at="readAt" />
             </div>
         </div>
