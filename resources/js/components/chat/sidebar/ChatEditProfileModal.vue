@@ -118,7 +118,7 @@ const currentAvatarUrl = () => {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
         @click.self="handleClose"
     >
         <div

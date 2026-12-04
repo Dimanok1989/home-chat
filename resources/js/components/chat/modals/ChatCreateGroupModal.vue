@@ -115,25 +115,17 @@ function handleSubmit() {
         userIds: selectedUsers.value.map((user) => user.id),
     });
 }
-
-function handleKeydown(event) {
-    if (event.key === 'Escape' && !props.creating) {
-        emit('close');
-    }
-}
 </script>
 
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-ink/50 p-4"
-        @click.self="!creating && emit('close')"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
     >
         <div
             class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-card shadow-xl dark:bg-ink"
             role="dialog"
             aria-modal="true"
-            @keydown="handleKeydown"
         >
             <div class="border-b border-line p-5 dark:border-primary">
                 <h3 class="text-lg font-semibold text-ink dark:text-canvas">
@@ -164,8 +156,15 @@ function handleKeydown(event) {
                         <span
                             v-for="user in selectedUsers"
                             :key="user.id"
-                            class="inline-flex items-center gap-1 rounded-full bg-pale px-2 py-1 text-xs text-primary dark:bg-ink/50 dark:text-pale"
+                            class="inline-flex items-center gap-1 rounded-full bg-pale py-1 pl-1 pr-2 text-xs text-primary dark:bg-ink/50 dark:text-pale"
                         >
+                            <ChatUserAvatar
+                                :avatar-url="user.avatar_url"
+                                :name="user.name"
+                                :initial="user.initial"
+                                size="xxs"
+                                aria-hidden="true"
+                            />
                             {{ user.name }}
                             <button
                                 type="button"

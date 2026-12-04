@@ -24,7 +24,7 @@ const currentImage = computed(() => props.images[props.index] ?? null);
 <template>
     <div
         v-if="open && currentImage"
-        class="fixed inset-0 z-50 flex flex-col bg-ink/90"
+        class="fixed inset-0 z-50 flex flex-col bg-black/90"
         @click.self="emit('close')"
     >
         <div class="flex items-center justify-between px-4 py-3 text-card">

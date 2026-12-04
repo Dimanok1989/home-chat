@@ -21,11 +21,12 @@ const props = defineProps({
     size: {
         type: String,
         default: 'md',
-        validator: (value) => ['xs', 'sm', 'md', 'lg'].includes(value),
+        validator: (value) => ['xxs', 'xs', 'sm', 'md', 'lg'].includes(value),
     },
 });
 
 const sizeClasses = {
+    xxs: 'h-4 w-4 text-[10px]',
     xs: 'h-6 w-6 text-xs',
     sm: 'h-[38px] w-[38px] text-sm',
     md: 'h-10 w-10 text-sm',
@@ -33,6 +34,7 @@ const sizeClasses = {
 };
 
 const onlineDotClasses = {
+    xxs: 'h-1.5 w-1.5 border',
     xs: 'h-2 w-2 border',
     sm: 'h-2.5 w-2.5 border-2',
     md: 'h-2.5 w-2.5 border-2',
@@ -52,8 +54,8 @@ const displayInitial = computed(() => {
 <template>
     <span class="relative inline-flex shrink-0">
         <span
-            class="flex items-center justify-center overflow-hidden rounded-full bg-pale font-semibold text-primary dark:bg-ink/50 dark:text-pale"
-            :class="sizeClasses[size]"
+            class="flex items-center justify-center overflow-hidden rounded-full font-semibold"
+            :class="[sizeClasses[size], avatarUrl ? 'bg-pale text-primary dark:bg-ink/50 dark:text-pale' : 'bg-ink text-pale']"
         >
             <img
                 v-if="avatarUrl"

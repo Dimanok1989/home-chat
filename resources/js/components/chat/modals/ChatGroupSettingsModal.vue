@@ -123,7 +123,7 @@ async function save() {
 
 <template>
     <dialog ref="dialog" aria-labelledby="group-settings-title"
-        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-card text-ink shadow-xl backdrop:bg-ink/50 dark:bg-ink dark:text-pale"
+        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-card text-ink shadow-xl backdrop:bg-black/50 dark:bg-ink dark:text-pale"
         @cancel.prevent="!saving && emit('close')">
         <h2 id="group-settings-title" class="sticky top-0 z-10 border-b border-line bg-card px-5 py-4 text-lg font-semibold dark:border-primary dark:bg-ink">
             {{ room.type === 'global' ? 'Настройки чата' : 'Настройки группы' }}

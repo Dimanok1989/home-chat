@@ -32,7 +32,7 @@ async function submit() {
 
 <template>
     <dialog ref="dialog" aria-labelledby="system-message-title"
-        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-card text-ink shadow-xl backdrop:bg-ink/50 dark:bg-ink dark:text-pale"
+        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-card text-ink shadow-xl backdrop:bg-black/50 dark:bg-ink dark:text-pale"
         @cancel.prevent="!sending && emit('close')">
         <form class="grid gap-4 p-5" @submit.prevent="submit">
             <h2 id="system-message-title" class="text-lg font-semibold">Системное сообщение</h2>
