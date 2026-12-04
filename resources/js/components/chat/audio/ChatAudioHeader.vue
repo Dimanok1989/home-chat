@@ -8,12 +8,12 @@ const {
 } = inject(chatAudioKey);
 
 const duration = computed(() => durations.get(track.value?.id));
-const buttonClass = 'grid size-7 shrink-0 place-items-center rounded-full hover:bg-pale disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-ink sm:size-8';
+const buttonClass = 'grid size-7 shrink-0 place-items-center rounded-full hover:bg-pale disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-night-hover sm:size-8';
 </script>
 
 <template>
     <section v-if="track" aria-label="Аудиоплеер"
-        class="mx-auto w-full max-w-[44rem] shrink-0 bg-card dark:bg-ink md:my-1 md:rounded-2xl md:shadow-sm">
+        class="mx-auto w-full max-w-[44rem] shrink-0 bg-card dark:bg-night-panel md:my-1 md:rounded-2xl md:shadow-sm">
         <div class="flex items-center gap-0.5 px-1.5 py-1 text-ink dark:text-canvas sm:gap-1">
             <button type="button" :class="buttonClass" aria-label="Предыдущий трек" title="Предыдущий трек"
                 :disabled="!previous" @click="toggle(previous)">

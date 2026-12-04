@@ -38,11 +38,11 @@ function handleKeydown(event) {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/70 p-4"
         @click.self="!loading && emit('close')"
     >
         <div
-            class="w-full max-w-md rounded-2xl bg-card p-5 shadow-xl dark:bg-ink"
+            class="w-full max-w-md rounded-2xl bg-card p-5 shadow-xl dark:bg-night-raised dark:shadow-night-raised"
             role="dialog"
             aria-modal="true"
             @keydown="handleKeydown"
@@ -59,7 +59,7 @@ function handleKeydown(event) {
                 <button
                     type="button"
                     :disabled="loading"
-                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-sage dark:text-pale dark:hover:bg-ink"
+                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                     @click="emit('close')"
                 >
                     {{ cancelLabel }}

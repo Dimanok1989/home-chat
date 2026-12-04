@@ -27,6 +27,16 @@
     --color-muted: #98a49c;
     --color-dim: color-mix(in srgb, var(--color-secondary) 82%, var(--color-ink));
 
+    --color-night-panel: #202b2b;
+    --color-night-raised: #2b3a3b;
+    --color-night-inset: #151f20;
+    --color-night-incoming: #293638;
+    --color-night-outgoing: #294b40;
+    --color-night-line: #2e3e3e;
+    --color-night-hover: #405858;
+    --color-night-selected: #35584c;
+    --shadow-night-raised: 0 0 0 1px var(--color-night-line), 0 10px 30px rgb(0 0 0 / 55%);
+
     --radius-3xl: 1.25rem;
     --shadow-sm: 0 2px 6px rgb(38 63 53 / 8%);
     --shadow-lg: 0 4px 14px rgb(38 63 53 / 12%);
@@ -40,6 +50,10 @@
 }
 
 @layer base {
+    :root.dark {
+        color-scheme: dark;
+    }
+
     :where(a, button, input, select, textarea, [tabindex]):focus-visible {
         outline: 2px solid var(--color-primary);
         outline-offset: 2px;
@@ -88,22 +102,24 @@
 }
 
 .chat-workspace {
+    --chat-wallpaper-color: #9cc9ae;
     --chat-wallpaper-tint: linear-gradient(135deg, rgb(225 232 158 / 63%), rgb(97 159 131 / 72%) 58%, rgb(183 211 162 / 62%));
 }
 
 .dark .chat-workspace {
-    --chat-wallpaper-tint: linear-gradient(135deg, rgb(25 47 39 / 86%), rgb(17 33 31 / 91%) 58%, rgb(30 55 42 / 87%));
+    --chat-wallpaper-color: #10191a;
+    --chat-wallpaper-tint: linear-gradient(135deg, rgb(15 24 25 / 95%), rgb(12 20 21 / 97%) 58%, rgb(18 29 28 / 95%));
 }
 
 .chat-workspace {
-    background-color: #9cc9ae;
+    background-color: var(--chat-wallpaper-color);
     background-image: var(--chat-wallpaper-tint), url('../images/chat-automotive-wallpaper.webp');
     background-size: cover, 440px auto;
 }
 
 @media (width < 768px) {
     .chat-conversation {
-        background-color: #9cc9ae;
+        background-color: var(--chat-wallpaper-color);
         background-image: var(--chat-wallpaper-tint), url('../images/chat-automotive-wallpaper.webp');
         background-size: cover, 360px auto;
     }

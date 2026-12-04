@@ -1,10 +1,11 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { formatTime } from '../../../utils/chatFormat';
-import { useTheme } from '../../../composables/useTheme';
 import ChatEditProfileModal from './ChatEditProfileModal.vue';
 import ChatSidebarMenu from './menu/ChatSidebarMenu.vue';
 import ChatSidebarProfile from './ChatSidebarProfile.vue';
+import { useTheme } from '../../../composables/useTheme';
+import ChatSidebarSettings from './ChatSidebarSettings.vue';
 import ChatUserAvatar from '../shared/ChatUserAvatar.vue';
 import ChatLinkifiedText from '../shared/ChatLinkifiedText.vue';
 
@@ -29,7 +30,10 @@ const props = defineProps({
 
 const emit = defineEmits(['selectRoom', 'startDirect', 'openCreateGroup', 'showRoomContextMenu', 'acceptIncomingCall', 'dismissIncomingCall']);
 
-const { isDark, toggleTheme } = useTheme();
+
+const { themeMode, setThemeMode } = useTheme();
+const savingTheme = ref(false);
+const themeError = ref('');
 
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 const fallbackUserName = document.querySelector('meta[name="user-name"]')?.getAttribute('content') ?? '';
@@ -208,8 +212,38 @@ function handleRoomContextMenu(event, room) {
     emit('showRoomContextMenu', event, room);
 }
 
-function handleToggleTheme() {
-    toggleTheme();
+function openSettings() {
+    sidebarView.value = 'settings';
+}
+
+async function saveThemeMode(event) {
+    const select = event.target;
+    savingTheme.value = true;
+    themeError.value = '';
+
+    try {
+        const response = await fetch('/api/settings', {
+            method: 'PATCH',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({ theme_mode: select.value }),
+        });
+
+        if (!response.ok) {
+            throw new Error();
+        }
+
+        const data = await response.json();
+        setThemeMode(data.theme_mode);
+    } catch {
+        select.value = themeMode.value;
+        themeError.value = 'Не удалось сохранить режим';
+    } finally {
+        savingTheme.value = false;
+    }
 }
 
 async function loadProfile({ showLoading = false } = {}) {
@@ -369,13 +403,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <aside class="flex h-full w-full shrink-0 flex-col bg-card dark:bg-ink md:w-72 md:rounded-2xl md:shadow-sm lg:w-80 2xl:w-92">
+    <aside class="flex h-full w-full shrink-0 flex-col bg-card dark:bg-night-panel md:w-72 md:rounded-2xl md:shadow-sm dark:md:ring-1 dark:md:ring-night-line lg:w-80 2xl:w-92">
         <slot />
 
         <!-- Incoming call notification banner -->
         <div
             v-if="incomingCall"
-            class="animate-slide-down border-b border-line bg-surface p-3 dark:border-primary/60 dark:bg-ink/80"
+            class="animate-slide-down border-b border-line bg-surface p-3 dark:border-night-line dark:bg-night-raised"
         >
             <div class="flex items-center gap-3">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sage text-sm font-bold text-card">
@@ -435,19 +469,18 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <div v-if="sidebarView === 'chats'" class="border-b border-line p-3 dark:border-primary">
+        <div v-if="sidebarView === 'chats'" class="border-b border-line p-3 dark:border-night-line">
             <div class="flex items-center gap-2">
                 <ChatSidebarMenu
                     :avatar-url="menuAvatar.avatarUrl"
                     :avatar-name="menuAvatar.name"
                     :avatar-initial="menuAvatar.initial"
-                    :is-dark="isDark"
                     @open-profile="openProfile"
-                    @toggle-theme="handleToggleTheme"
+                    @open-settings="openSettings"
                     @logout="logout"
                 />
 
-                <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 text-dim focus-within:ring-2 focus-within:ring-sage dark:bg-ink dark:text-soft-sage">
+                <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 text-dim focus-within:ring-2 focus-within:ring-sage dark:bg-night-inset dark:text-soft-sage">
                     <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" />
                     </svg>
@@ -456,7 +489,7 @@ onUnmounted(() => {
                 </label>
                 <button
                     type="button"
-                    class="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-card transition hover:bg-primary dark:bg-primary"
+                    class="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-card transition hover:bg-primary dark:bg-night-selected dark:hover:bg-night-hover"
                     aria-label="Новая группа" title="Новая группа"
                     @click="emit('openCreateGroup')"
                 >
@@ -466,10 +499,10 @@ onUnmounted(() => {
                 </button>
             </div>
 
-            <div class="mt-3 flex gap-1 rounded-xl bg-surface p-1 dark:bg-ink" role="group" aria-label="Фильтр чатов">
+            <div class="mt-3 flex gap-1 rounded-xl bg-surface p-1 dark:bg-night-inset" role="group" aria-label="Фильтр чатов">
                 <button v-for="filter in roomFilters" :key="filter.id" type="button"
                     :aria-pressed="roomFilter === filter.id" @click="roomFilter = filter.id"
-                    class="min-w-0 flex-1 rounded-lg px-1 py-1.5 text-sm font-semibold text-ink hover:text-primary aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs dark:text-pale dark:aria-pressed:bg-primary dark:aria-pressed:text-pale">
+                    class="min-w-0 flex-1 rounded-lg px-1 py-1.5 text-sm font-semibold text-ink hover:text-primary aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-xs dark:text-pale dark:hover:bg-night-hover dark:aria-pressed:bg-night-selected dark:aria-pressed:text-pale">
                     {{ filter.label }}
                 </button>
             </div>
@@ -484,6 +517,15 @@ onUnmounted(() => {
                 @back="backToChats"
                 @logout="logout"
                 @edit="openEditProfile"
+            />
+
+            <ChatSidebarSettings
+                v-else-if="sidebarView === 'settings'"
+                :theme-mode="themeMode"
+                :saving="savingTheme"
+                :error="themeError"
+                @back="backToChats"
+                @change-mode="saveThemeMode"
             />
 
             <template v-else>
@@ -506,7 +548,7 @@ onUnmounted(() => {
                             >
                                 <button
                                     type="button"
-                                    class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-pale dark:hover:bg-ink"
+                                    class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-pale dark:hover:bg-night-hover"
                                     @click="handleUserClick(user)"
                                 >
                                     <ChatUserAvatar
@@ -541,8 +583,8 @@ onUnmounted(() => {
                                 class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors"
                                 :class="[
                                     room.id === activeRoomId
-                                        ? 'bg-surface ring-1 ring-inset ring-line dark:bg-ink/60 dark:ring-primary'
-                                        : 'hover:bg-pale dark:hover:bg-ink',
+                                        ? 'bg-surface ring-1 ring-inset ring-line dark:bg-night-selected dark:ring-night-line'
+                                        : 'hover:bg-pale dark:hover:bg-night-hover',
                                     'cursor-context-menu',
                                 ]"
                                 @click="handleRoomClick(room.id)"
@@ -561,7 +603,7 @@ onUnmounted(() => {
                                     <span
                                         class="mt-0.5 block truncate text-[13px]"
                                         :class="isEmptyRoomPreview(room)
-                                            ? 'italic text-dim/50 dark:text-soft-sage/50'
+                                            ? 'italic text-dim/50 dark:text-soft-sage'
                                             : 'text-dim dark:text-soft-sage'"
                                     >
                                         <ChatLinkifiedText :text="formatRoomPreview(room)" />

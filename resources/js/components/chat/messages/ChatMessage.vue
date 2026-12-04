@@ -122,7 +122,7 @@ function handleStartDirectToRegUser() {
         <div
             v-if="isSystemMessage(message)"
             :title="formatDateTime(message.created_at)"
-            class="max-w-[85%] cursor-default rounded-3xl bg-surface/65 px-5 py-3 text-center text-sm text-ink dark:bg-primary/20 dark:text-pale"
+            class="max-w-[85%] cursor-default rounded-3xl bg-surface/65 px-5 py-3 text-center text-sm text-ink dark:bg-night-panel dark:text-pale"
         >
             <ChatMessageAttachments
                 v-if="message.attachments?.length"
@@ -164,12 +164,12 @@ function handleStartDirectToRegUser() {
 
                 <div
                     v-if="regUserMenuOpen"
-                    class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lg dark:border-primary dark:bg-ink"
+                    class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lg dark:border-night-line dark:bg-night-raised dark:shadow-night-raised"
                     :style="{ left: regUserMenuX + 'px', top: regUserMenuY + 'px' }"
                 >
                     <button
                         type="button"
-                        class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
+                        class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-night-hover"
                         @click="handleStartDirectToRegUser"
                     >
                         <svg
@@ -199,8 +199,8 @@ function handleStartDirectToRegUser() {
             <div
                 class="message-bubble flex items-center gap-3 rounded-2xl px-4 py-3"
                 :class="message.is_mine
-                    ? 'bg-pale text-ink dark:bg-primary dark:text-canvas'
-                    : 'border border-line bg-card text-ink dark:border-primary dark:bg-ink dark:text-canvas'"
+                    ? 'bg-pale text-ink dark:bg-night-outgoing dark:text-canvas'
+                    : 'border border-line bg-card text-ink dark:border-night-line dark:bg-night-incoming dark:text-canvas'"
             >
                 <!-- Call icon -->
                 <div
@@ -276,12 +276,12 @@ function handleStartDirectToRegUser() {
 
                     <div
                         v-if="avatarMenuOpen"
-                        class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lg dark:border-primary dark:bg-ink"
+                        class="fixed z-50 min-w-44 overflow-hidden rounded-lg border border-line bg-card py-1 shadow-lg dark:border-night-line dark:bg-night-raised dark:shadow-night-raised"
                         :style="{ left: avatarMenuX + 'px', top: avatarMenuY + 'px' }"
                     >
                         <button
                             type="button"
-                            class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
+                            class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-ink hover:bg-pale dark:text-pale dark:hover:bg-night-hover"
                             @click="handleStartDirect"
                         >
                             <svg
@@ -303,11 +303,11 @@ function handleStartDirectToRegUser() {
             </div>
 
             <div
-                class="message-bubble relative min-w-0 rounded-2xl px-3 py-1.5 shadow-xs"
+                class="message-bubble relative min-w-0 rounded-2xl px-3 py-1.5 shadow-xs dark:hover:ring-1 dark:hover:ring-night-hover"
                 :class="[
                     message.is_mine
-                        ? 'bg-pale text-ink dark:bg-primary dark:text-canvas'
-                        : 'border border-line bg-card text-ink dark:border-primary dark:bg-ink dark:text-canvas',
+                        ? 'bg-pale text-ink dark:bg-night-outgoing dark:text-canvas'
+                        : 'border border-line bg-card text-ink dark:border-night-line dark:bg-night-incoming dark:text-canvas',
                     'cursor-context-menu',
                     endsGroup && (message.is_mine ? 'message-tail-right' : 'message-tail-left'),
                     highlighted && (message.is_mine ? 'message-bubble-highlight-mine' : 'message-bubble-highlight-other'),

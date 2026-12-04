@@ -118,11 +118,11 @@ const currentAvatarUrl = () => {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/70 p-4"
         @click.self="handleClose"
     >
         <div
-            class="w-full max-w-md rounded-2xl bg-card p-5 shadow-xl dark:bg-ink"
+            class="w-full max-w-md rounded-2xl bg-card p-5 shadow-xl dark:bg-night-raised dark:shadow-night-raised"
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-profile-title"
@@ -163,7 +163,7 @@ const currentAvatarUrl = () => {
 
                 <div class="mt-3 flex gap-2">
                     <label
-                        class="cursor-pointer rounded-lg border border-soft-sage px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas dark:border-sage dark:text-pale dark:hover:bg-ink"
+                        class="cursor-pointer rounded-lg border border-soft-sage px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                     >
                         Изменить фото
                         <input
@@ -200,7 +200,7 @@ const currentAvatarUrl = () => {
                         type="text"
                         maxlength="255"
                         :disabled="saving"
-                        class="w-full rounded-lg border border-soft-sage bg-canvas px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage disabled:opacity-50 dark:border-sage dark:bg-primary dark:text-canvas"
+                        class="w-full rounded-lg border border-soft-sage bg-canvas px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage disabled:opacity-50 dark:border-night-line dark:bg-primary dark:text-canvas"
                     />
                 </div>
 
@@ -214,7 +214,7 @@ const currentAvatarUrl = () => {
                 <button
                     type="button"
                     :disabled="saving"
-                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-sage dark:text-pale dark:hover:bg-ink"
+                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                     @click="handleClose"
                 >
                     Отмена

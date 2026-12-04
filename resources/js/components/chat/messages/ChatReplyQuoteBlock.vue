@@ -42,11 +42,11 @@ function onKeydown(event) {
             compact ? 'rounded-md border-l-sage bg-surface dark:border-l-soft-sage dark:bg-ink/55'
                 : isMine ? [
                     'mb-1 rounded-sm border-l-primary bg-sage/30 dark:border-l-soft-sage dark:bg-ink/75',
-                    interactive ? 'hover:bg-sage/45 dark:hover:bg-ink' : '',
+                    interactive ? 'hover:bg-sage/45 dark:hover:bg-night-hover' : '',
                 ]
                 : [
                     'mb-1 rounded-sm border-l-sage bg-pale dark:border-l-soft-sage dark:bg-primary/85',
-                    interactive ? 'hover:bg-soft-sage dark:hover:bg-primary' : '',
+                    interactive ? 'hover:bg-soft-sage dark:hover:bg-night-hover' : '',
                 ],
         ]"
         :role="interactive ? 'button' : undefined"

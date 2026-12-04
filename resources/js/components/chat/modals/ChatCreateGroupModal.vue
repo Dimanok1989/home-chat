@@ -120,14 +120,14 @@ function handleSubmit() {
 <template>
     <div
         v-if="show"
-        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 dark:bg-black/70 p-4"
     >
         <div
-            class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-card shadow-xl dark:bg-ink"
+            class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl bg-card shadow-xl dark:bg-night-raised dark:shadow-night-raised"
             role="dialog"
             aria-modal="true"
         >
-            <div class="border-b border-line p-5 dark:border-primary">
+            <div class="border-b border-line p-5 dark:border-night-line">
                 <h3 class="text-lg font-semibold text-ink dark:text-canvas">
                     Новая группа
                 </h3>
@@ -143,7 +143,7 @@ function handleSubmit() {
                         type="text"
                         maxlength="100"
                         placeholder="Например, Команда проекта"
-                        class="w-full rounded-lg border border-soft-sage bg-card px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-sage dark:bg-ink dark:text-canvas"
+                        class="w-full rounded-lg border border-soft-sage bg-card px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-night-line dark:bg-night-inset dark:text-canvas"
                     />
                 </div>
 
@@ -181,21 +181,21 @@ function handleSubmit() {
                         v-model="searchQuery"
                         type="search"
                         placeholder="Поиск пользователей"
-                        class="w-full rounded-lg border border-soft-sage bg-card px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-sage dark:bg-ink dark:text-canvas"
+                        class="w-full rounded-lg border border-soft-sage bg-card px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-night-line dark:bg-night-inset dark:text-canvas"
                     />
 
                     <p v-if="searching" class="mt-2 text-sm text-dim dark:text-soft-sage">
                         Поиск...
                     </p>
 
-                    <ul v-else-if="searchResults.length > 0" class="mt-2 max-h-40 overflow-y-auto rounded-lg border border-line dark:border-primary">
+                    <ul v-else-if="searchResults.length > 0" class="mt-2 max-h-40 overflow-y-auto rounded-lg border border-line dark:border-night-line">
                         <li
                             v-for="user in searchResults"
                             :key="user.id"
                         >
                             <button
                                 type="button"
-                                class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-canvas dark:hover:bg-ink"
+                                class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-canvas dark:hover:bg-night-hover"
                                 :disabled="creating"
                                 @click="toggleUser(user)"
                             >
@@ -224,11 +224,11 @@ function handleSubmit() {
                 </p>
             </div>
 
-            <div class="flex justify-end gap-3 border-t border-line p-5 dark:border-primary">
+            <div class="flex justify-end gap-3 border-t border-line p-5 dark:border-night-line">
                 <button
                     type="button"
                     :disabled="creating"
-                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-sage dark:text-pale dark:hover:bg-ink"
+                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50 dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                     @click="emit('close')"
                 >
                     Отмена

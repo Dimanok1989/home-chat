@@ -32,17 +32,17 @@ function handleKeydown(event) {
 
 <template>
     <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70 p-4"
         @click.self="!publishing && emit('close')"
         @keydown.esc.stop="!publishing && emit('close')"
     >
         <div role="dialog" aria-modal="true" aria-labelledby="send-attachments-title"
-            class="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-card p-5 dark:bg-ink">
+            class="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-card p-5 dark:bg-night-raised dark:shadow-night-raised">
             <h3 id="send-attachments-title" class="mb-4 text-lg font-semibold text-ink dark:text-canvas">Вложения</h3>
 
             <div class="mb-4 grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
                 <div v-for="(item, index) in items" :key="item.previewUrl ?? index"
-                    class="relative min-w-0 overflow-hidden rounded-xl bg-surface dark:bg-ink">
+                    class="relative min-w-0 overflow-hidden rounded-xl bg-surface dark:bg-night-inset">
                     <img v-if="item.previewUrl" :src="item.previewUrl" :alt="item.file.name"
                         class="h-28 w-full object-cover" />
                     <button type="button" :disabled="sending" :aria-label="`Убрать ${item.file.name}`"
@@ -61,7 +61,7 @@ function handleKeydown(event) {
                 rows="3"
                 maxlength="1000"
                 placeholder="Добавьте подпись (необязательно)..."
-                class="mb-4 w-full resize-none rounded-xl border border-soft-sage bg-card px-4 py-3 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-line dark:border-sage dark:bg-ink dark:text-canvas dark:focus:border-soft-sage dark:focus:ring-primary"
+                class="mb-4 w-full resize-none rounded-xl border border-soft-sage bg-card px-4 py-3 text-sm text-ink outline-none focus:border-sage focus:ring-2 focus:ring-line dark:border-night-line dark:bg-night-inset dark:text-canvas dark:focus:border-soft-sage dark:focus:ring-primary"
                 @input="emit('update:text', $event.target.value)"
                 @keydown="handleKeydown"
             />
@@ -79,7 +79,7 @@ function handleKeydown(event) {
             <div class="flex justify-end gap-3">
                 <button
                     type="button"
-                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-sage dark:text-pale dark:hover:bg-ink"
+                    class="rounded-xl border border-soft-sage px-4 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                     :disabled="publishing"
                     @click="emit('close')"
                 >

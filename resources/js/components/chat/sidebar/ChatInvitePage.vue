@@ -118,10 +118,10 @@ onMounted(() => {
 
 <template>
     <div class="flex h-full flex-col">
-        <div class="flex items-center gap-2 border-b border-line px-3 py-2 dark:border-primary">
+        <div class="flex items-center gap-2 border-b border-line px-3 py-2 dark:border-night-line">
             <button
                 type="button"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pale dark:text-pale dark:hover:bg-night-hover"
                 aria-label="Назад к чатам"
                 @click="emit('back')"
             >
@@ -144,7 +144,7 @@ onMounted(() => {
 
         <div class="flex-1 overflow-y-auto p-4">
             <!-- Generate invitation -->
-            <div class="mb-6 rounded-lg border border-line p-4 dark:border-primary">
+            <div class="mb-6 rounded-lg border border-line p-4 dark:border-night-line">
                 <h3 class="mb-3 text-sm font-semibold text-ink dark:text-canvas">
                     Создать ссылку приглашения
                 </h3>
@@ -159,7 +159,7 @@ onMounted(() => {
                         type="number"
                         min="1"
                         max="720"
-                        class="w-full rounded-lg border border-soft-sage bg-canvas px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-sage dark:bg-ink dark:text-canvas"
+                        class="w-full rounded-lg border border-soft-sage bg-canvas px-3 py-2 text-sm outline-none focus:border-sage focus:ring-1 focus:ring-sage dark:border-night-line dark:bg-ink dark:text-canvas"
                         placeholder="168"
                     />
                     <p class="mt-1 text-xs text-dim dark:text-soft-sage">
@@ -199,7 +199,7 @@ onMounted(() => {
                     <li
                         v-for="invitation in invitations"
                         :key="invitation.id"
-                        class="rounded-lg border border-line p-3 dark:border-primary"
+                        class="rounded-lg border border-line p-3 dark:border-night-line"
                     >
                         <div class="mb-2 min-w-0">
                             <p class="truncate text-xs text-dim dark:text-soft-sage">

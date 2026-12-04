@@ -7,13 +7,15 @@
         <meta name="user-id" content="{{ auth()->id() }}">
         <meta name="user-name" content="{{ auth()->user()->name }}">
 
+        <meta name="theme-mode" content="{{ auth()->user()->theme_mode ?? 'system' }}">
+
         <title>Домашний чат</title>
 
         <script>
             (function () {
-                const stored = localStorage.getItem('chat-theme');
+                const mode = document.querySelector('meta[name="theme-mode"]').content;
                 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const dark = stored === 'dark' || (stored !== 'light' && prefersDark);
+                const dark = mode === 'dark' || (mode === 'system' && prefersDark);
 
                 if (dark) {
                     document.documentElement.classList.add('dark');

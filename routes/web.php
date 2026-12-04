@@ -11,6 +11,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserAvatarController;
 use App\Http\Controllers\UserSearchController;
+use App\Http\Controllers\UserSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -40,6 +41,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/users/search', [UserSearchController::class, 'index']);
     Route::get('/api/users/{user}/avatar', [UserAvatarController::class, 'show'])
         ->name('users.avatar');
+    Route::patch('/api/settings', [UserSettingsController::class, 'update']);
     Route::get('/api/profile', [ProfileController::class, 'show']);
     Route::post('/api/profile', [ProfileController::class, 'update']);
     Route::get('/api/messages', [MessageController::class, 'index']);

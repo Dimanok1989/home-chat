@@ -81,7 +81,7 @@ const vAudioMetadata = {
                     </p>
                 </div>
                 <a :href="file.download_url ?? file.url" :aria-label="`Скачать ${file.original_name}`" title="Скачать"
-                    class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 dark:text-pale"
+                    class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-primary/10 dark:text-pale dark:hover:bg-night-hover"
                     download>
                     <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

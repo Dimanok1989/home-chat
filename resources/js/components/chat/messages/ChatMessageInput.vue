@@ -104,10 +104,10 @@ defineExpose({
                 @change="handleFileSelect"
             />
 
-            <div class="flex min-h-[50px] w-full items-end rounded-2xl border border-line bg-card px-3 shadow-sm transition-colors focus-within:border-sage dark:border-primary dark:bg-ink dark:focus-within:border-soft-sage">
+            <div class="flex min-h-[50px] w-full items-end rounded-2xl border border-line bg-card px-3 shadow-sm transition-colors focus-within:border-sage dark:border-night-line dark:bg-night-panel dark:focus-within:border-soft-sage">
                 <button
                     type="button"
-                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-dim transition hover:bg-pale hover:text-ink dark:text-soft-sage dark:hover:bg-ink dark:hover:text-pale cursor-pointer"
+                    class="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-dim transition hover:bg-pale hover:text-ink dark:text-soft-sage dark:hover:bg-night-hover dark:hover:text-pale cursor-pointer"
                     title="Прикрепить файлы"
                     :disabled="sending"
                     @click="handleAttachClick"
@@ -123,7 +123,7 @@ defineExpose({
                     rows="1"
                     maxlength="1000"
                     placeholder="Введите сообщение..."
-                    class="min-h-[48px] min-w-0 w-full resize-none self-stretch border-0 bg-transparent py-3.5 text-sm leading-5 outline-none placeholder:text-dim dark:placeholder:text-dim"
+                    class="min-h-[48px] min-w-0 w-full resize-none self-stretch border-0 bg-transparent py-3.5 text-sm leading-5 outline-none placeholder:text-dim dark:placeholder:text-soft-sage"
                     @input="handleInput"
                     @keydown="handleKeydown"
                 />

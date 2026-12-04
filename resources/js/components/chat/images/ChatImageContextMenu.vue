@@ -64,7 +64,7 @@ watch(() => props.contextMenu, async (menu) => {
     <div
         v-if="contextMenu"
         ref="menuRef"
-        class="fixed z-[60] py-1 rounded-2xl border border-line bg-card shadow-xl dark:border-primary dark:bg-ink"
+        class="fixed z-[60] py-1 rounded-2xl border border-line bg-card shadow-xl dark:border-night-line dark:bg-night-raised dark:shadow-night-raised"
         :style="menuStyle"
     >
         <ChatImageContextMenuReplyItem
@@ -74,7 +74,7 @@ watch(() => props.contextMenu, async (menu) => {
 
         <hr
             v-if="contextMenu.canReply && (contextMenu.image?.url || contextMenu.canDelete)"
-            class="my-1 border-t border-line dark:border-primary"
+            class="my-1 border-t border-line dark:border-night-line"
         />
 
         <ChatImageContextMenuCopyItem
@@ -89,7 +89,7 @@ watch(() => props.contextMenu, async (menu) => {
 
         <hr
             v-if="contextMenu.image?.url && contextMenu.canDelete"
-            class="my-1 border-t border-line dark:border-primary"
+            class="my-1 border-t border-line dark:border-night-line"
         />
 
         <ChatImageContextMenuDeleteItem

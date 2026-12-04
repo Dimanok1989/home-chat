@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
+import ChatSidebarMenuRow from './ChatSidebarMenuRow.vue';
 import ChatSidebarMenuProfileItem from './ChatSidebarMenuProfileItem.vue';
 import ChatSidebarMenuLogoutItem from './ChatSidebarMenuLogoutItem.vue';
 import ChatConfirmModal from '../../modals/ChatConfirmModal.vue';
@@ -17,13 +18,9 @@ defineProps({
         type: String,
         default: null,
     },
-    isDark: {
-        type: Boolean,
-        default: false,
-    },
 });
 
-const emit = defineEmits(['openProfile', 'toggleTheme', 'logout']);
+const emit = defineEmits(['openProfile', 'openSettings', 'logout']);
 
 const menuOpen = ref(false);
 const menuRef = ref(null);
@@ -42,9 +39,9 @@ function handleOpenProfile() {
     emit('openProfile');
 }
 
-function handleToggleTheme() {
-    emit('toggleTheme');
+function handleOpenSettings() {
     closeMenu();
+    emit('openSettings');
 }
 
 function handleLogoutClick() {
@@ -80,7 +77,7 @@ onUnmounted(() => {
     <div ref="menuRef" class="relative shrink-0">
         <button
             type="button"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition hover:bg-pale dark:text-pale dark:hover:bg-ink"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition hover:bg-pale dark:text-pale dark:hover:bg-night-hover"
             aria-label="Меню"
             aria-haspopup="true"
             :aria-expanded="menuOpen"
@@ -104,7 +101,7 @@ onUnmounted(() => {
 
         <div
             v-if="menuOpen"
-            class="absolute left-0 z-20 mt-1 w-48 py-1 rounded-2xl border border-line bg-card shadow-xl dark:border-primary dark:bg-ink"
+            class="absolute left-0 z-20 mt-1 w-48 py-1 rounded-2xl border border-line bg-card shadow-xl dark:border-night-line dark:bg-night-raised dark:shadow-night-raised"
         >
             <ChatSidebarMenuProfileItem
                 :avatar-url="avatarUrl"
@@ -112,7 +109,19 @@ onUnmounted(() => {
                 :initial="avatarInitial"
                 @click="handleOpenProfile"
             />
-            <hr class="my-1 border-t border-line dark:border-primary"/>
+            <ChatSidebarMenuRow @click="handleOpenSettings">
+                <template #icon>
+                    <span class="grid size-6 shrink-0 place-items-center">
+                        <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 7h3m4 0h9M4 17h9m4 0h3" />
+                            <circle cx="9" cy="7" r="2" />
+                            <circle cx="15" cy="17" r="2" />
+                        </svg>
+                    </span>
+                </template>
+                Настройки
+            </ChatSidebarMenuRow>
+            <hr class="my-1 border-t border-line dark:border-night-line"/>
             <ChatSidebarMenuLogoutItem @click="handleLogoutClick" />
         </div>
 

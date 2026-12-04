@@ -23,7 +23,7 @@ const hostname = computed(() => {
         class="my-1.5 flex max-w-[24rem] items-start gap-2.5 rounded-lg border-l-[3px] border-sage p-2 no-underline transition dark:border-soft-sage"
         :class="isMine
             ? 'bg-primary/10 hover:bg-primary/15 dark:bg-soft-sage/10 dark:hover:bg-soft-sage/15'
-            : 'bg-surface hover:bg-pale dark:bg-ink/60 dark:hover:bg-ink'">
+            : 'bg-surface hover:bg-pale dark:bg-ink/60 dark:hover:bg-night-hover'">
         <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <p class="truncate text-xs font-medium text-primary dark:text-pale">{{ hostname }}</p>
             <p v-if="preview.title" class="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{{ preview.title }}</p>

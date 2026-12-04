@@ -61,7 +61,7 @@ watch(() => props.contextMenu, async (menu) => {
     <div
         v-if="contextMenu"
         ref="menuRef"
-        class="fixed z-[60] w-48 py-1 rounded-2xl border border-line bg-card shadow-xl dark:border-primary dark:bg-ink"
+        class="fixed z-[60] w-48 py-1 rounded-2xl border border-line bg-card shadow-xl dark:border-night-line dark:bg-night-raised dark:shadow-night-raised"
         :style="menuStyle"
     >
         <ChatImageContextMenuDeleteItem

@@ -123,21 +123,21 @@ async function save() {
 
 <template>
     <dialog ref="dialog" aria-labelledby="group-settings-title"
-        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-card text-ink shadow-xl backdrop:bg-black/50 dark:bg-ink dark:text-pale"
+        class="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-card text-ink shadow-xl backdrop:bg-black/50 dark:backdrop:bg-black/70 dark:bg-night-raised dark:shadow-night-raised dark:text-pale"
         @cancel.prevent="!saving && emit('close')">
-        <h2 id="group-settings-title" class="sticky top-0 z-10 border-b border-line bg-card px-5 py-4 text-lg font-semibold dark:border-primary dark:bg-ink">
+        <h2 id="group-settings-title" class="sticky top-0 z-10 border-b border-line bg-card px-5 py-4 text-lg font-semibold dark:border-night-line dark:bg-night-raised">
             {{ room.type === 'global' ? 'Настройки чата' : 'Настройки группы' }}
         </h2>
         <form class="grid gap-4 p-5" @submit.prevent="save">
             <label class="grid gap-1.5 text-sm font-medium">
                 Название
                 <input v-model="name" required maxlength="100" :disabled="saving"
-                    class="w-full rounded-lg border border-line bg-transparent px-3 py-2 dark:border-primary" />
+                    class="w-full rounded-lg border border-line bg-transparent px-3 py-2 dark:border-night-line dark:bg-night-inset" />
             </label>
             <label class="grid gap-1.5 text-sm font-medium">
                 Описание
                 <textarea v-model="description" rows="4" maxlength="1000" :disabled="saving"
-                    class="w-full resize-y rounded-lg border border-line bg-transparent px-3 py-2 dark:border-primary" />
+                    class="w-full resize-y rounded-lg border border-line bg-transparent px-3 py-2 dark:border-night-line dark:bg-night-inset" />
             </label>
             <label class="grid min-w-0 gap-1.5 text-sm font-medium">
                 Фото чата
@@ -159,7 +159,7 @@ async function save() {
                             :initial="member.initial" size="xs" />
                         <span class="min-w-0 flex-1 truncate text-sm">{{ member.display_name }}</span>
                         <span v-if="member.id === room.creator_id" class="text-xs text-dim dark:text-soft-sage">Владелец</span>
-                        <button v-else type="button" class="rounded-lg px-2 py-1 text-sm hover:bg-pale dark:hover:bg-primary"
+                        <button v-else type="button" class="rounded-lg px-2 py-1 text-sm hover:bg-pale dark:hover:bg-night-hover"
                             :aria-label="'Удалить участника ' + member.display_name" @click="removeMember(member.id)">
                             Удалить
                         </button>
@@ -168,14 +168,14 @@ async function save() {
                 <label class="grid gap-1.5 text-sm font-medium">
                     Добавить участников
                     <input v-model="query" type="search" placeholder="Имя или логин"
-                        class="rounded-lg border border-line bg-transparent px-3 py-2 dark:border-primary" />
+                        class="rounded-lg border border-line bg-transparent px-3 py-2 dark:border-night-line dark:bg-night-inset" />
                 </label>
                 <p v-if="searching" role="status" class="text-sm">Поиск…</p>
                 <p v-else-if="searchError" role="alert" class="text-sm">{{ searchError }}</p>
                 <p v-else-if="query.trim() && !candidates.length" class="text-sm">Нет пользователей для добавления</p>
-                <ul v-else-if="candidates.length" class="max-h-40 overflow-y-auto rounded-lg border border-line dark:border-primary">
+                <ul v-else-if="candidates.length" class="max-h-40 overflow-y-auto rounded-lg border border-line dark:border-night-line">
                     <li v-for="user in candidates" :key="user.id">
-                        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-primary"
+                        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-night-hover"
                             @click="members.push({ ...user, display_name: user.name })">
                             <ChatUserAvatar :avatar-url="user.avatar_url" :name="user.name" :initial="user.initial" size="xs" />
                             <span class="min-w-0 flex-1 truncate">{{ user.name }}</span>
@@ -189,7 +189,7 @@ async function save() {
                 <button type="submit" :disabled="saving || (Boolean(avatarError) && !removeAvatar)" class="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-card hover:bg-primary disabled:opacity-60">
                     {{ saving ? 'Сохранение…' : 'Сохранить' }}
                 </button>
-                <button type="button" :disabled="saving" class="rounded-lg px-3 py-2 text-sm hover:bg-pale dark:hover:bg-ink" @click="emit('close')">
+                <button type="button" :disabled="saving" class="rounded-lg px-3 py-2 text-sm hover:bg-pale dark:hover:bg-night-hover" @click="emit('close')">
                     Отмена
                 </button>
             </div>

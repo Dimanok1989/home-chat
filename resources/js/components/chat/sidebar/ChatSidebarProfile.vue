@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import ChatSidebarPanelHeader from './ChatSidebarPanelHeader.vue';
 import ChatUserAvatar from '../shared/ChatUserAvatar.vue';
 
 const props = defineProps({
@@ -36,29 +37,7 @@ const infoRows = computed(() => {
 
 <template>
     <div class="flex h-full flex-col">
-        <div class="flex items-center gap-2 border-b border-line px-3 py-2 dark:border-primary">
-            <button
-                type="button"
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink hover:bg-pale dark:text-pale dark:hover:bg-ink"
-                aria-label="Назад к чатам"
-                @click="emit('back')"
-            >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="h-5 w-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M19 12H5" />
-                    <path d="M12 19l-7-7 7-7" />
-                </svg>
-            </button>
-            <h2 class="text-sm font-semibold">Профиль</h2>
-        </div>
+        <ChatSidebarPanelHeader title="Профиль" @back="emit('back')" />
 
         <div v-if="loading" class="flex flex-1 items-center justify-center p-4">
             <p class="text-sm text-dim dark:text-soft-sage">Загрузка...</p>
@@ -68,7 +47,7 @@ const infoRows = computed(() => {
             <p class="text-sm text-primary dark:text-soft-sage">{{ error || 'Не удалось загрузить профиль' }}</p>
             <button
                 type="button"
-                class="mt-3 rounded-lg border border-soft-sage px-3 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-sage dark:text-pale dark:hover:bg-ink"
+                class="mt-3 rounded-lg border border-soft-sage px-3 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                 @click="emit('back')"
             >
                 Назад к чатам
@@ -91,7 +70,7 @@ const infoRows = computed(() => {
                 <div
                     v-for="row in infoRows"
                     :key="row.label"
-                    class="rounded-lg border border-line px-3 py-2 dark:border-primary"
+                    class="rounded-lg border border-line px-3 py-2 dark:border-night-line"
                 >
                     <dt class="text-xs font-medium uppercase tracking-wide text-dim dark:text-soft-sage">
                         {{ row.label }}
@@ -105,7 +84,7 @@ const infoRows = computed(() => {
             <div class="mt-auto space-y-2 pt-6">
                 <button
                     type="button"
-                    class="w-full rounded-lg border border-soft-sage px-3 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-sage dark:text-pale dark:hover:bg-ink"
+                    class="w-full rounded-lg border border-soft-sage px-3 py-2 text-sm font-medium text-ink hover:bg-canvas dark:border-night-line dark:text-pale dark:hover:bg-night-hover"
                     @click="emit('edit')"
                 >
                     Редактировать профиль

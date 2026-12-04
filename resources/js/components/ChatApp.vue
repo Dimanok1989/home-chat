@@ -2351,13 +2351,13 @@ onUnmounted(() => {
 
             <header
                 v-if="isChatOpen"
-                class="z-20 mx-auto flex w-full max-w-[44rem] shrink-0 items-center gap-1 border-b border-line bg-card px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] dark:border-primary dark:bg-ink md:rounded-2xl md:border-0 md:px-3 md:pt-1.5 md:shadow-sm"
+                class="z-20 mx-auto flex w-full max-w-[44rem] shrink-0 items-center gap-1 border-b border-line bg-card px-3 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] dark:border-night-line dark:bg-night-panel md:rounded-2xl md:border-0 md:px-3 md:pt-1.5 md:shadow-sm"
             >
                 <div class="flex min-w-0 flex-1 items-center gap-2">
                     <button
                         v-if="isMobile && mobileChatOpen"
                         type="button"
-                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-ink transition hover:bg-pale dark:border-sage dark:bg-primary dark:text-pale dark:hover:bg-ink"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-ink transition hover:bg-pale dark:border-night-line dark:bg-primary dark:text-pale dark:hover:bg-night-hover"
                         aria-label="Назад к списку чатов"
                         @click="goBackToMenu"
                     >
@@ -2404,7 +2404,7 @@ onUnmounted(() => {
                 <div v-if="canEditRoomSettings || activeRoom?.can_send_system_message" ref="chatActions" class="relative shrink-0"
                     @keydown.esc.stop.prevent="closeChatActions">
                     <button ref="chatActionsToggle" type="button"
-                        class="grid size-10 place-items-center rounded-xl text-dim hover:bg-pale aria-expanded:bg-pale dark:text-pale dark:hover:bg-primary dark:aria-expanded:bg-primary"
+                        class="grid size-10 place-items-center rounded-xl text-dim hover:bg-pale aria-expanded:bg-pale dark:text-pale dark:hover:bg-night-hover dark:aria-expanded:bg-night-selected"
                         :aria-expanded="chatActionsOpen" :aria-controls="chatActionsOpen ? 'chat-actions' : undefined"
                         aria-label="Действия чата" title="Действия чата" @click="chatActionsOpen = !chatActionsOpen">
                         <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="currentColor">
@@ -2414,9 +2414,9 @@ onUnmounted(() => {
                         </svg>
                     </button>
                     <div v-if="chatActionsOpen" id="chat-actions"
-                        class="absolute right-0 top-full z-10 mt-2 w-max rounded-xl border border-line bg-card p-1 shadow-lg dark:border-primary dark:bg-ink">
+                        class="absolute right-0 top-full z-10 mt-2 w-max rounded-xl border border-line bg-card p-1 shadow-lg dark:border-night-line dark:bg-night-raised dark:shadow-night-raised">
                         <button v-if="canEditRoomSettings" type="button"
-                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-primary"
+                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-night-hover"
                             @click="openGroupSettings">
                             <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2427,7 +2427,7 @@ onUnmounted(() => {
                             {{ activeRoom.type === 'global' ? 'Настройки чата' : 'Настройки группы' }}
                         </button>
                         <button v-if="activeRoom?.can_send_system_message" type="button"
-                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-primary"
+                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-night-hover"
                             @click="openSystemMessage">
                             <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2442,7 +2442,7 @@ onUnmounted(() => {
                 <button
                     v-if="activeRoom?.type === 'direct'"
                     type="button"
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition hover:bg-pale dark:text-soft-sage dark:hover:bg-ink/30"
+                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition hover:bg-pale dark:text-soft-sage dark:hover:bg-night-hover"
                     aria-label="Аудиозвонок"
                     title="Аудиозвонок"
                     @click="startCall('audio')"
@@ -2461,7 +2461,7 @@ onUnmounted(() => {
                     </svg>
                 </button>
                 <button v-if="activeRoom?.type === 'direct'" type="button"
-                    class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-pale dark:text-soft-sage dark:hover:bg-ink/30"
+                    class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-pale dark:text-soft-sage dark:hover:bg-night-hover"
                     aria-label="Видеозвонок" title="Видеозвонок" @click="startCall('video')">
                     <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
                         <rect x="3" y="6" width="13" height="12" rx="3" />

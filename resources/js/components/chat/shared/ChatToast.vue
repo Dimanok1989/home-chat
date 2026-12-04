@@ -32,7 +32,7 @@ const emit = defineEmits(['close']);
                 class="pointer-events-none fixed inset-x-0 top-0 z-[100] flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
             >
                 <div
-                    class="pointer-events-auto flex max-w-lg items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg border-line bg-surface text-primary dark:border-primary/60 dark:bg-ink/90 dark:text-pale"
+                    class="pointer-events-auto flex max-w-lg items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg border-line bg-surface text-primary dark:border-night-line dark:bg-ink/90 dark:text-pale"
                     role="alert"
                 >
                     <!-- Error icon -->
@@ -88,7 +88,7 @@ const emit = defineEmits(['close']);
                     <p class="min-w-0 flex-1 leading-snug">{{ message }}</p>
                     <button
                         type="button"
-                        class="shrink-0 rounded p-1 transition text-primary hover:bg-pale dark:text-pale dark:hover:bg-ink/60"
+                        class="shrink-0 rounded p-1 transition text-primary hover:bg-pale dark:text-pale dark:hover:bg-night-hover"
                         aria-label="Закрыть"
                         @click="emit('close')"
                     >
