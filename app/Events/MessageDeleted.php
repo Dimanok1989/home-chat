@@ -2,8 +2,8 @@
 
 namespace App\Events;
 
+use App\Models\ChatRoom;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -22,14 +22,9 @@ class MessageDeleted implements ShouldBroadcastNow
         public string $lastMessageAt,
     ) {}
 
-    /**
-     * @return array<int, PresenceChannel>
-     */
     public function broadcastOn(): array
     {
-        return [
-            new PresenceChannel('chat.room.'.$this->chatRoomId),
-        ];
+        return ChatRoom::find($this->chatRoomId)?->messageBroadcastChannels() ?? [];
     }
 
     public function broadcastAs(): string

@@ -3,16 +3,15 @@
 namespace App\Events;
 
 use App\Models\ChatRoom;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 
 class GroupSettingsUpdated implements ShouldBroadcastNow
 {
     public function __construct(private ChatRoom $room) {}
 
-    public function broadcastOn(): PresenceChannel
+    public function broadcastOn(): array
     {
-        return new PresenceChannel('chat.room.'.$this->room->id);
+        return $this->room->messageBroadcastChannels();
     }
 
     public function broadcastAs(): string

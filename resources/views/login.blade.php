@@ -4,8 +4,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Вход — Домашний чат</title>
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/homechat-favicon.ico" sizes="any">
+        <link rel="apple-touch-icon" href="/homechat-touch-icon.png">
         @vite(['resources/css/app.css'])
     </head>
     <body class="bg-canvas text-ink antialiased">

@@ -7,10 +7,10 @@
 
         <title>Регистрация — Домашний чат</title>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
-        <link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/homechat-favicon.ico" sizes="any">
+        <link rel="icon" href="/homechat-favicon-32x32.png" type="image/png" sizes="32x32">
+        <link rel="icon" href="/homechat-favicon-16x16.png" type="image/png" sizes="16x16">
+        <link rel="apple-touch-icon" href="/homechat-touch-icon.png">
 
         @vite(['resources/css/app.css'])
     </head>

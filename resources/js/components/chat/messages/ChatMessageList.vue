@@ -4,7 +4,7 @@ import ChatDateSeparator from './ChatDateSeparator.vue';
 import ChatMessage from './ChatMessage.vue';
 import ChatSpinner from '../shared/ChatSpinner.vue';
 import ChatUnreadSeparator from './ChatUnreadSeparator.vue';
-import { shouldShowDateSeparator } from '../../../utils/chatFormat';
+import { isCallMessage, isSystemMessage, shouldShowDateSeparator } from '../../../utils/chatFormat';
 
 const props = defineProps({
     messages: {
@@ -36,10 +36,29 @@ const emit = defineEmits(['scroll', 'openViewer', 'showContextMenu', 'scrollToMe
 
 const messagesContainer = ref(null);
 
-const displayMessages = computed(() => [...props.messages].reverse());
+const displayMessages = computed(() => {
+    let continuesGroup = false;
+    return props.messages.map((message, index) => {
+        const startsDate = shouldShowDateSeparator(props.messages, index);
+        const startsUnread = message.id === props.firstUnreadMessageId;
+        const groupedWithPrevious = continuesGroup && !startsDate && !startsUnread;
+        continuesGroup = canGroup(message, props.messages[index + 1]);
+        return { message, startsDate, startsUnread, groupedWithPrevious };
+    }).map((row, index, rows) => ({
+        ...row,
+        endsGroup: !rows[index + 1]?.groupedWithPrevious,
+    })).reverse();
+});
 
-function originalIndex(displayIndex) {
-    return props.messages.length - 1 - displayIndex;
+function canGroup(message, next) {
+    if (!next || message.user_id == null || message.user_id !== next.user_id
+        || isSystemMessage(message) || isSystemMessage(next)
+        || isCallMessage(message) || isCallMessage(next)) {
+        return false;
+    }
+
+    const elapsed = Date.parse(next.created_at) - Date.parse(message.created_at);
+    return elapsed >= 0 && elapsed < 60_000;
 }
 
 defineExpose({
@@ -61,7 +80,7 @@ defineExpose({
         </p>
 
         <template
-            v-for="(message, displayIndex) in displayMessages"
+            v-for="{ message, startsDate, startsUnread, groupedWithPrevious, endsGroup } in displayMessages"
             :key="message.id"
         >
             <ChatMessage
@@ -69,6 +88,8 @@ defineExpose({
                 :read-by-others="message.is_mine && (Boolean(message.first_read_at) || message.id <= lastReadMessageIdByOthers)"
                 :read-at="message.is_mine ? (message.first_read_at ?? liveReadTimes.get(Number(message.id))) : null"
                 :show-avatars="showAvatars"
+                :class="{ 'message-group-continuation': groupedWithPrevious }"
+                :ends-group="endsGroup"
                 :highlighted="highlightedMessageId === message.id"
                 @open-viewer="emit('openViewer', $event)"
                 @show-context-menu="(event, payload) => emit('showContextMenu', event, payload)"
@@ -77,11 +98,11 @@ defineExpose({
             />
 
             <ChatUnreadSeparator
-                v-if="firstUnreadMessageId && message.id === firstUnreadMessageId"
+                v-if="startsUnread"
             />
 
             <ChatDateSeparator
-                v-if="shouldShowDateSeparator(props.messages, originalIndex(displayIndex))"
+                v-if="startsDate"
                 :date="message.created_at"
             />
         </template>
@@ -103,5 +124,9 @@ defineExpose({
 
 .messages-scroll::-webkit-scrollbar {
     display: none;
+}
+
+.message-group-continuation {
+    margin-top: -4px;
 }
 </style>

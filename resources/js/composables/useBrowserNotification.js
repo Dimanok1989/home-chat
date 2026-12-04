@@ -54,7 +54,7 @@ export function useBrowserNotification() {
 
         try {
             const notification = new Notification(title, {
-                icon: '/favicon.png',
+                icon: '/homechat-touch-icon.png',
                 ...options,
             });
 

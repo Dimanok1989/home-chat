@@ -9,6 +9,8 @@ import { buildMessagePreview } from '../utils/chatFormat';
 import ChatCall from './call/ChatCall.vue';
 import ChatConfirmModal from './chat/modals/ChatConfirmModal.vue';
 import ChatCreateGroupModal from './chat/modals/ChatCreateGroupModal.vue';
+import ChatGroupSettingsModal from './chat/modals/ChatGroupSettingsModal.vue';
+import ChatSystemMessageModal from './chat/modals/ChatSystemMessageModal.vue';
 import ChatDragOverlay from './chat/images/ChatDragOverlay.vue';
 import ChatImageContextMenu from './chat/images/ChatImageContextMenu.vue';
 import ChatRoomContextMenu from './chat/sidebar/ChatRoomContextMenu.vue';
@@ -232,11 +234,21 @@ watch(activePeerId, (peerId, _, onCleanup) => {
 }, { immediate: true });
 
 const showGroupDetails = ref(false);
+const showGroupSettings = ref(false);
+const showSystemMessage = ref(false);
 const groupDetailsToggle = ref(null);
+const chatActionsOpen = ref(false);
+const chatActions = ref(null);
+const chatActionsToggle = ref(null);
+const canEditRoomSettings = computed(() => Boolean(activeRoom.value?.can_edit_room_settings));
+const hasRoomDetails = computed(() => ['group', 'global'].includes(activeRoom.value?.type));
+const roomDetailsLabel = computed(() => activeRoom.value?.type === 'global' ? 'О чате' : 'О группе');
 
 watch(activeRoomId, () => {
-    showGroupDetails.value = activeRoom.value?.type === 'group'
-        && window.matchMedia('(min-width: 1280px)').matches;
+    showGroupSettings.value = false;
+    showSystemMessage.value = false;
+    showGroupDetails.value = false;
+    chatActionsOpen.value = false;
 });
 
 function closeGroupDetails() {
@@ -244,9 +256,30 @@ function closeGroupDetails() {
     groupDetailsToggle.value?.focus();
 }
 
+function closeChatActions() {
+    chatActionsOpen.value = false;
+    chatActionsToggle.value?.focus();
+}
+
+function dismissChatActions(event) {
+    if (chatActionsOpen.value && !chatActions.value?.contains(event.target)) {
+        chatActionsOpen.value = false;
+    }
+}
+
+function openGroupSettings() {
+    if (chatActionsOpen.value) closeChatActions();
+    showGroupSettings.value = true;
+}
+
+function openSystemMessage() {
+    closeChatActions();
+    showSystemMessage.value = true;
+}
+
 function applyGroupSettings(settings) {
     const room = rooms.value.find((item) => item.id === settings.id);
-    if (room?.type === 'group') Object.assign(room, settings);
+    if (room) Object.assign(room, settings);
 }
 
 const isChatOpen = computed(() => Boolean(activeRoomId.value || pendingDirectUser.value));
@@ -434,14 +467,11 @@ function updateDisplayUnreadCount() {
 }
 
 function getUnreadOthersMessageIds() {
-    const separatorId = unreadSeparatorMessageId.value;
-
-    if (!separatorId) {
-        return [];
-    }
+    const lastRead = lastReadMessageId.value ?? 0;
+    const firstUnread = unreadSeparatorMessageId.value ?? 0;
 
     return messages.value
-        .filter((message) => !message.is_mine && message.id >= separatorId)
+        .filter((message) => !message.is_mine && message.id > lastRead && message.id >= firstUnread)
         .map((message) => message.id)
         .sort((a, b) => a - b);
 }
@@ -451,10 +481,6 @@ function computeContiguousReadUpTo() {
     let readUpTo = lastRead;
 
     for (const id of getUnreadOthersMessageIds()) {
-        if (id <= lastRead) {
-            continue;
-        }
-
         if (seenUnreadMessageIds.value.has(id)) {
             readUpTo = id;
         } else {
@@ -621,7 +647,7 @@ function appendMessage(message) {
         nextTick(() => {
             const container = getMessagesContainer();
 
-            if (container) {
+            if (container && (isMine || Math.abs(container.scrollTop) <= 1)) {
                 container.scrollTop = 0;
             }
 
@@ -788,15 +814,19 @@ function setupReadObserver() {
 
     const container = getMessagesContainer();
 
-    if (!container || !activeRoomId.value) {
+    if (!container || !activeRoomId.value || !initialLoadDone.value || document.hidden) {
         return;
     }
 
     const lastRead = lastReadMessageId.value ?? 0;
 
-    readObserver = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries) => {
+        if (observer !== readObserver || document.hidden) {
+            return;
+        }
+
         for (const entry of entries) {
-            if (!entry.isIntersecting) {
+            if (!entry.isIntersecting || entry.intersectionRect.height <= 0 || entry.intersectionRect.width <= 0) {
                 continue;
             }
 
@@ -816,8 +846,10 @@ function setupReadObserver() {
         }
     }, {
         root: container,
-        threshold: 0.5,
+        // A nonzero threshold delivers a second entry after a message only touches the edge.
+        threshold: 0.000001,
     });
+    readObserver = observer;
 
     for (const message of messages.value) {
         if (message.is_mine || message.id <= lastRead) {
@@ -1159,6 +1191,20 @@ function dismissIncomingCall() {
     endCall();
 }
 
+function handleChatRoomRemoved(payload) {
+    const roomId = Number(payload.chat_room_id);
+    if (activeRoomId.value === roomId) {
+        closeActiveRoom();
+        syncUrlWithRoom(null, { replace: true });
+    }
+
+    rooms.value = rooms.value.filter((room) => room.id !== roomId);
+    cancelRoomLeave(roomId);
+    window.Echo.leave(`chat.room.${roomId}`);
+    roomChannels.delete(roomId);
+    delete roomPresenceUsers.value[roomId];
+}
+
 function subscribeUserChannel() {
     if (!currentUserId.value) {
         return;
@@ -1170,6 +1216,12 @@ function subscribeUserChannel() {
                 upsertRoom(payload.room);
             }
         })
+        .listen('.ChatRoomRemoved', handleChatRoomRemoved)
+        .listen('.MessageSent', handleMessageSent)
+        .listen('.MessageDeleted', handleMessageDeleted)
+        .listen('.MessagesRead', handleMessagesRead)
+        .listen('.GroupSettingsUpdated', applyGroupSettings)
+        .listen('.MessageLinkPreviewReady', handleMessageLinkPreviewReady)
         .listen('.UnreadCountUpdated', handleUnreadCountUpdated)
         .listen('.CallSignal', handleIncomingCallSignal)
         .error((err) => {
@@ -1327,6 +1379,8 @@ async function openRoom(roomId, { updateUrl = false, replaceUrl = false } = {}) 
 
     if (!isSameRoom) {
         await flushUnreadProgress();
+        if (!isKnownRoom(roomId)) return false;
+
         teardownReadObserver();
         activeRoomId.value = roomId;
         messages.value = [];
@@ -1341,6 +1395,7 @@ async function openRoom(roomId, { updateUrl = false, replaceUrl = false } = {}) 
         clearReply();
 
         await loadMessages(roomId);
+        if (activeRoomId.value !== roomId) return false;
     }
 
     if (updateUrl) {
@@ -1677,7 +1732,7 @@ function removePendingAttachment(index) {
     if (pendingAttachments.value.length === 0) closeSendModal();
 }
 
-async function postChatData(url, body, signal) {
+async function postChatData(url, body, signal, fallback = 'Не удалось отправить вложения.') {
     const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken };
     if (!(body instanceof FormData)) {
         headers['Content-Type'] = 'application/json';
@@ -1688,12 +1743,21 @@ async function postChatData(url, body, signal) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        const error = new Error(parseApiError(data, 'Не удалось отправить вложения.'));
+        const error = new Error(parseApiError(data, fallback));
         error.status = response.status;
         throw error;
     }
 
     return data;
+}
+
+async function sendSystemMessage(body) {
+    const roomId = activeRoomId.value;
+    const data = await postChatData(`/api/chat-rooms/${roomId}/system-messages`, { body }, undefined,
+        'Не удалось отправить системное сообщение');
+    updateRoomPreview(data.message);
+
+    if (activeRoomId.value === roomId) appendMessage(data.message);
 }
 
 async function uploadAttachment(item, updateProgress, signal) {
@@ -2171,8 +2235,10 @@ watch(isMobile, (mobile) => {
 
 onMounted(async () => {
     document.addEventListener('click', hideAllContextMenus);
+    document.addEventListener('click', dismissChatActions);
     document.addEventListener('keydown', handleViewerKeydown);
     document.addEventListener('paste', handlePaste);
+    document.addEventListener('visibilitychange', setupReadObserver);
     window.addEventListener('popstate', handlePopState);
 
     // Request browser notification permission (non-blocking)
@@ -2221,8 +2287,10 @@ onMounted(async () => {
 
 onUnmounted(() => {
     document.removeEventListener('click', hideAllContextMenus);
+    document.removeEventListener('click', dismissChatActions);
     document.removeEventListener('keydown', handleViewerKeydown);
     document.removeEventListener('paste', handlePaste);
+    document.removeEventListener('visibilitychange', setupReadObserver);
     window.removeEventListener('popstate', handlePopState);
     document.body.style.overflow = '';
 
@@ -2307,8 +2375,16 @@ onUnmounted(() => {
                             <path d="M12 19l-7-7 7-7" />
                         </svg>
                     </button>
+                    <button v-if="hasRoomDetails" ref="groupDetailsToggle" type="button"
+                        class="inline-flex shrink-0 rounded-full hover:ring-2 hover:ring-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage aria-expanded:ring-2 aria-expanded:ring-sage"
+                        :aria-expanded="showGroupDetails" :aria-controls="showGroupDetails ? 'group-details' : undefined"
+                        :aria-label="roomDetailsLabel" :title="roomDetailsLabel"
+                        @click="showGroupDetails = !showGroupDetails">
+                        <ChatUserAvatar :avatar-url="activeRoom.avatar_url" :name="activeRoom.title" size="sm" />
+                    </button>
                     <ChatUserAvatar
-                        :avatar-url="activeRoom?.avatar_url ?? activeRoom?.peer?.avatar_url"
+                        v-else
+                        :avatar-url="activeRoom?.peer?.avatar_url"
                         :name="activeRoom?.title"
                         :initial="activeRoom?.peer?.initial"
                         :online="activePeerOnline"
@@ -2325,15 +2401,42 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <button v-if="activeRoom?.type === 'group'" ref="groupDetailsToggle" type="button"
-                    class="grid size-10 shrink-0 place-items-center rounded-xl text-dim hover:bg-pale aria-expanded:bg-surface aria-expanded:text-primary dark:text-soft-sage dark:hover:bg-ink dark:aria-expanded:bg-ink dark:aria-expanded:text-pale"
-                    :aria-expanded="showGroupDetails" :aria-controls="showGroupDetails ? 'group-details' : undefined"
-                    aria-label="О группе" title="О группе"
-                    @click="showGroupDetails = !showGroupDetails">
-                    <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M14 4v16m3-11h1m-1 4h1" />
-                    </svg>
-                </button>
+                <div v-if="canEditRoomSettings || activeRoom?.can_send_system_message" ref="chatActions" class="relative shrink-0"
+                    @keydown.esc.stop.prevent="closeChatActions">
+                    <button ref="chatActionsToggle" type="button"
+                        class="grid size-10 place-items-center rounded-xl text-dim hover:bg-pale aria-expanded:bg-pale dark:text-pale dark:hover:bg-primary dark:aria-expanded:bg-primary"
+                        :aria-expanded="chatActionsOpen" :aria-controls="chatActionsOpen ? 'chat-actions' : undefined"
+                        aria-label="Действия чата" title="Действия чата" @click="chatActionsOpen = !chatActionsOpen">
+                        <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="currentColor">
+                            <circle cx="12" cy="5" r="1.75" />
+                            <circle cx="12" cy="12" r="1.75" />
+                            <circle cx="12" cy="19" r="1.75" />
+                        </svg>
+                    </button>
+                    <div v-if="chatActionsOpen" id="chat-actions"
+                        class="absolute right-0 top-full z-10 mt-2 w-max rounded-xl border border-line bg-card p-1 shadow-lg dark:border-primary dark:bg-ink">
+                        <button v-if="canEditRoomSettings" type="button"
+                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-primary"
+                            @click="openGroupSettings">
+                            <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h5m4 0h7M4 17h9m4 0h3" />
+                                <circle cx="11" cy="7" r="2" />
+                                <circle cx="15" cy="17" r="2" />
+                            </svg>
+                            {{ activeRoom.type === 'global' ? 'Настройки чата' : 'Настройки группы' }}
+                        </button>
+                        <button v-if="activeRoom?.can_send_system_message" type="button"
+                            class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-pale dark:hover:bg-primary"
+                            @click="openSystemMessage">
+                            <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 9v6h6l9 4V5L9 9H3Zm4 6 2 5m12-10v4" />
+                            </svg>
+                            Системное сообщение
+                        </button>
+                    </div>
+                </div>
 
                 <!-- Call button -->
                 <button
@@ -2420,17 +2523,17 @@ onUnmounted(() => {
             </div>
         </main>
 
-        <button v-if="showGroupDetails && activeRoom?.type === 'group' && (!isMobile || mobileChatOpen)"
+        <button v-if="showGroupDetails && hasRoomDetails && (!isMobile || mobileChatOpen)"
             type="button" class="absolute inset-0 z-30 bg-ink/30 xl:hidden"
-            aria-label="Закрыть панель группы" tabindex="-1" @click="closeGroupDetails" />
+            aria-label="Закрыть сведения о чате" tabindex="-1" @click="closeGroupDetails" />
         <ChatGroupDetails
-            v-if="showGroupDetails && activeRoom?.type === 'group' && (!isMobile || mobileChatOpen)"
+            v-if="showGroupDetails && hasRoomDetails && (!isMobile || mobileChatOpen)"
             :key="activeRoomId"
             :room="activeRoom"
             :current-user-id="currentUserId"
             :online-users="roomPresenceUsers[activeRoomId] ?? []"
             @close="closeGroupDetails"
-            @saved="applyGroupSettings"
+            @settings="openGroupSettings"
         />
 
         <!-- Call overlay -->
@@ -2459,6 +2562,21 @@ onUnmounted(() => {
                 :visible="toastVisible"
                 :type="toastType"
                 @close="hideToast"
+            />
+
+            <ChatGroupSettingsModal
+                v-if="showGroupSettings && canEditRoomSettings"
+                :key="activeRoomId"
+                :room="activeRoom"
+                @close="showGroupSettings = false"
+                @saved="applyGroupSettings"
+            />
+
+            <ChatSystemMessageModal
+                v-if="showSystemMessage && activeRoom?.can_send_system_message"
+                :key="activeRoomId"
+                :send="sendSystemMessage"
+                @close="showSystemMessage = false"
             />
 
             <ChatCreateGroupModal

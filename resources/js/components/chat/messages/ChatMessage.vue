@@ -16,6 +16,7 @@ const props = defineProps({
     readAt: { type: String, default: null },
     readByOthers: { type: Boolean, default: false },
     showAvatars: { type: Boolean, default: true },
+    endsGroup: { type: Boolean, default: true },
     highlighted: {
         type: Boolean,
         default: false,
@@ -242,7 +243,8 @@ function handleStartDirectToRegUser() {
                 </div>
 
                 <ChatMessageTimestamp class="ml-auto shrink-0 self-end"
-                    :created-at="message.created_at" :read-by-others="readByOthers" :read-at="readAt" />
+                    :created-at="message.created_at" :is-mine="message.is_mine"
+                    :read-by-others="readByOthers" :read-at="readAt" />
             </div>
         </div>
 
@@ -301,12 +303,13 @@ function handleStartDirectToRegUser() {
             </div>
 
             <div
-                class="message-bubble min-w-0 rounded-2xl px-3 py-1.5 shadow-xs"
+                class="message-bubble relative min-w-0 rounded-2xl px-3 py-1.5 shadow-xs"
                 :class="[
                     message.is_mine
                         ? 'bg-pale text-ink dark:bg-primary dark:text-canvas'
                         : 'border border-line bg-card text-ink dark:border-primary dark:bg-ink dark:text-canvas',
                     'cursor-context-menu',
+                    endsGroup && (message.is_mine ? 'message-tail-right' : 'message-tail-left'),
                     highlighted && (message.is_mine ? 'message-bubble-highlight-mine' : 'message-bubble-highlight-other'),
                 ]"
                 @contextmenu.prevent="handleMessageContextMenu"
@@ -335,13 +338,46 @@ function handleStartDirectToRegUser() {
 
                 <ChatLinkPreview v-if="message.link_preview" :preview="message.link_preview" :is-mine="message.is_mine" />
 
-                <ChatMessageTimestamp :created-at="message.created_at" :read-by-others="readByOthers" :read-at="readAt" />
+                <ChatMessageTimestamp :created-at="message.created_at" :is-mine="message.is_mine"
+                    :read-by-others="readByOthers" :read-at="readAt" />
             </div>
         </div>
     </div>
 </template>
 
 <style scoped>
+.message-tail-right {
+    border-bottom-right-radius: 2px;
+}
+
+.message-tail-left {
+    border-bottom-left-radius: 2px;
+}
+
+.message-tail-right::after,
+.message-tail-left::after {
+    position: absolute;
+    width: 7px;
+    height: 8px;
+    background: inherit;
+    pointer-events: none;
+    content: '';
+}
+
+.message-tail-right::after {
+    right: -4px;
+    bottom: 0;
+    transform: skewX(32deg);
+}
+
+.message-tail-left::after {
+    left: -5px;
+    bottom: -1px;
+    border-bottom: inherit;
+    border-left: inherit;
+    transform: skewX(-32deg);
+}
+
 .message-bubble-highlight-mine,
 .message-bubble-highlight-other {
     animation: message-highlight 2s ease-out;

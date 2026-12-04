@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ChatRoomCreated;
+use App\Events\ChatRoomRemoved;
 use App\Events\GroupSettingsUpdated;
 use App\Models\ChatRoom;
 use App\Models\User;
@@ -125,19 +127,26 @@ class ChatRoomController extends Controller
 
     public function updateGroup(Request $request, ChatRoom $room): JsonResponse
     {
-        abort_unless(
-            $room->type === ChatRoom::TYPE_GROUP
-                && (int) $room->creator_id === $request->user()->id
-                && $room->isAccessibleBy($request->user()),
-            403,
-        );
+        abort_unless($room->canEditRoomSettings($request->user()), 403);
 
+        $canChangeMembers = $room->type === ChatRoom::TYPE_GROUP;
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
             'remove_avatar' => ['nullable', 'boolean'],
+            'add_user_ids' => $canChangeMembers ? ['sometimes', 'array', 'list'] : ['prohibited'],
+            'add_user_ids.*' => ['required', 'integer', 'distinct', 'exists:users,id'],
+            'remove_user_ids' => $canChangeMembers ? ['sometimes', 'array', 'list'] : ['prohibited'],
+            'remove_user_ids.*' => ['required', 'integer', 'distinct'],
         ]);
+
+        $removeIds = array_map('intval', $validated['remove_user_ids'] ?? []);
+        if (in_array((int) $room->creator_id, $removeIds, true)) {
+            throw ValidationException::withMessages([
+                'remove_user_ids' => ['Владельца нельзя удалить из группы.'],
+            ]);
+        }
 
         $disk = Storage::disk('local');
         $newAvatar = null;
@@ -148,15 +157,25 @@ class ChatRoomController extends Controller
         }
 
         try {
-            [$room, $previousAvatar] = DB::transaction(function () use ($room, $validated, $request, $newAvatar) {
+            [$room, $previousAvatar, $added, $removed] = DB::transaction(function () use ($room, $validated, $request, $newAvatar, $removeIds) {
                 $group = ChatRoom::query()->lockForUpdate()->findOrFail($room->id);
+                abort_unless($group->canEditRoomSettings($request->user()), 403);
                 $previousAvatar = $group->avatar_path;
                 $group->name = $validated['name'];
                 $group->description = $validated['description'] ?? null;
                 $group->avatar_path = $newAvatar ?? ($request->boolean('remove_avatar') ? null : $previousAvatar);
                 $group->save();
 
-                return [$group, $previousAvatar];
+                if ($group->type === ChatRoom::TYPE_GLOBAL) {
+                    return [$group, $previousAvatar, [], []];
+                }
+
+                $addIds = array_map('intval', $validated['add_user_ids'] ?? []);
+                $removed = array_intersect($group->memberUserIds(), $removeIds);
+                $group->users()->detach($removed);
+                $added = $group->users()->syncWithoutDetaching(array_diff($addIds, $removeIds))['attached'];
+
+                return [$group->load('users'), $previousAvatar, $added, $removed];
             });
         } catch (\Throwable $exception) {
             if ($newAvatar !== null) {
@@ -171,6 +190,14 @@ class ChatRoomController extends Controller
         }
 
         try {
+            foreach ($removed as $userId) {
+                broadcast(new ChatRoomRemoved($room->id, $userId));
+            }
+
+            foreach ($room->users->whereIn('id', $added) as $member) {
+                broadcast(new ChatRoomCreated($room, $member));
+            }
+
             broadcast(new GroupSettingsUpdated($room));
         } catch (\Throwable $exception) {
             report($exception);
@@ -181,7 +208,7 @@ class ChatRoomController extends Controller
 
     public function showAvatar(Request $request, ChatRoom $room): BinaryFileResponse
     {
-        abort_unless($room->type === ChatRoom::TYPE_GROUP && $room->isAccessibleBy($request->user()), 403);
+        abort_unless($room->hasRoomSettings() && $room->isAccessibleBy($request->user()), 403);
 
         $disk = Storage::disk('local');
         abort_unless($room->avatar_path && $disk->exists($room->avatar_path), 404);

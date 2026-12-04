@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/api/profile', [ProfileController::class, 'show']);
     Route::post('/api/profile', [ProfileController::class, 'update']);
     Route::get('/api/messages', [MessageController::class, 'index']);
+    Route::post('/api/chat-rooms/{room}/system-messages', [MessageController::class, 'storeSystem']);
     Route::post('/api/messages', [MessageController::class, 'store']);
     Route::delete('/api/messages/{message}', [MessageController::class, 'destroy']);
     Route::post('/api/chat/uploads', [ChatUploadController::class, 'store']);

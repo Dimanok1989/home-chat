@@ -5,7 +5,6 @@ namespace App\Events;
 use App\Models\LinkPreview;
 use App\Models\Message;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -19,14 +18,9 @@ class MessageLinkPreviewReady implements ShouldBroadcastNow
         public LinkPreview $linkPreview,
     ) {}
 
-    /**
-     * @return array<int, PresenceChannel>
-     */
     public function broadcastOn(): array
     {
-        return [
-            new PresenceChannel('chat.room.'.$this->message->chat_room_id),
-        ];
+        return $this->message->chatRoom?->messageBroadcastChannels() ?? [];
     }
 
     public function broadcastAs(): string

@@ -36,18 +36,17 @@ function onKeydown(event) {
 
 <template>
     <div
-        class="relative block w-full overflow-hidden rounded-md border-l-[3px] text-left transition-colors duration-150"
+        class="relative block w-full overflow-hidden border-l-[3px] text-left transition-colors duration-150"
         :class="[
-            compact ? 'mb-0' : 'mb-1.5',
             interactive ? 'cursor-pointer' : '',
-            isMine
-                ? [
-                    'border-l-primary bg-pale/55 dark:border-l-soft-sage dark:bg-ink/45',
-                    interactive ? 'hover:bg-pale/85 dark:hover:bg-ink/65' : '',
+            compact ? 'rounded-md border-l-sage bg-surface dark:border-l-soft-sage dark:bg-ink/55'
+                : isMine ? [
+                    'mb-1 rounded-sm border-l-primary bg-sage/30 dark:border-l-soft-sage dark:bg-ink/75',
+                    interactive ? 'hover:bg-sage/45 dark:hover:bg-ink' : '',
                 ]
                 : [
-                    'border-l-sage bg-surface dark:border-l-soft-sage dark:bg-ink/55',
-                    interactive ? 'hover:bg-pale dark:hover:bg-ink/85' : '',
+                    'mb-1 rounded-sm border-l-sage bg-pale dark:border-l-soft-sage dark:bg-primary/85',
+                    interactive ? 'hover:bg-soft-sage dark:hover:bg-primary' : '',
                 ],
         ]"
         :role="interactive ? 'button' : undefined"
@@ -56,25 +55,14 @@ function onKeydown(event) {
         @click="interactive && emit('click')"
         @keydown="interactive && onKeydown($event)"
     >
-        <div class="px-2.5 py-1.5">
-            <div
-                class="flex min-w-0 items-center gap-1.5 text-xs font-semibold leading-5"
-                :class="isMine
-                    ? 'text-primary dark:text-soft-sage'
-                    : 'text-primary dark:text-soft-sage'"
-            >
-                <svg v-if="interactive" viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m9 10 5-5 5 5M14 5v8a5 5 0 0 1-5 5H5" />
-                </svg>
-                <span class="truncate">{{ title }}</span>
+        <div :class="compact ? 'px-2.5 py-1.5' : 'px-1.5 py-1'">
+            <div class="truncate text-xs font-semibold leading-5 text-primary dark:text-soft-sage">
+                {{ title }}
             </div>
             <div
                 v-if="subtitle"
-                class="line-clamp-2 text-[13px] leading-[1.125rem] [overflow-wrap:anywhere]"
-                :class="isMine
-                    ? 'text-ink dark:text-pale/85'
-                    : 'text-ink dark:text-soft-sage'"
+                class="text-[13px] leading-[1.125rem] text-ink"
+                :class="compact ? 'line-clamp-2 [overflow-wrap:anywhere] dark:text-soft-sage' : 'truncate dark:text-pale'"
             >
                 {{ subtitle }}
             </div>

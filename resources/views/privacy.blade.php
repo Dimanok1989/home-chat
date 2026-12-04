@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Политика конфиденциальности — Домашний чат</title>
-        <link rel="icon" href="/favicon.ico" sizes="any">
+        <link rel="icon" href="/homechat-favicon.ico" sizes="any">
         @vite(['resources/css/app.css'])
     </head>
     <body class="bg-canvas text-ink antialiased">

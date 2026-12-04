@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Events\MessagesRead;
+use Illuminate\Broadcasting\PresenceChannel;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -292,12 +294,43 @@ class ChatRoom extends Model
         });
     }
 
+    public function hasRoomSettings(): bool
+    {
+        return in_array($this->type, [self::TYPE_GLOBAL, self::TYPE_GROUP], true);
+    }
+
+    public function canEditRoomSettings(User $user): bool
+    {
+        return $this->hasRoomSettings()
+            && $user->id === (int) $this->creator_id
+            && $this->isAccessibleBy($user);
+    }
+
+    public function canSendSystemMessage(User $user): bool
+    {
+        return $this->type === self::TYPE_GLOBAL
+            && $user->id === (int) $this->creator_id;
+    }
+
+    public function messageBroadcastChannels(): array
+    {
+        if ($this->type === self::TYPE_GROUP) {
+            // A removed member may still have an open presence subscription.
+            return array_map(fn (int $id) => new PrivateChannel('chat.user.'.$id), $this->memberUserIds());
+        }
+
+        return [new PresenceChannel('chat.room.'.$this->id)];
+    }
+
     public function groupSettings(): array
     {
         return [
             'id' => $this->id,
             'title' => $this->name ?? 'Чат',
             'description' => $this->description,
+            ...($this->type === self::TYPE_GROUP ? [
+                'members' => $this->users->map(fn (User $member) => $member->toPeerPayload())->values()->all(),
+            ] : []),
             'creator_id' => $this->creator_id,
             'avatar_url' => $this->avatar_path
                 ? route('chat-rooms.avatar', ['room' => $this, 'v' => basename($this->avatar_path)], false)
@@ -359,10 +392,9 @@ class ChatRoom extends Model
             'type' => $this->type,
             'title' => $this->titleFor($user),
             'peer' => $peer,
-            ...($this->type === self::TYPE_GROUP ? [
-                ...$this->groupSettings(),
-                'members' => $this->users->map(fn (User $member) => $member->toPeerPayload())->values()->all(),
-            ] : []),
+            'can_send_system_message' => $this->canSendSystemMessage($user),
+            'can_edit_room_settings' => $this->canEditRoomSettings($user),
+            ...($this->hasRoomSettings() ? $this->groupSettings() : []),
             'last_message' => $lastMessage ? Message::previewPayload($lastMessage) : null,
             'last_message_at' => $this->last_message_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),

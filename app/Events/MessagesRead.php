@@ -2,7 +2,7 @@
 
 namespace App\Events;
 
-use Illuminate\Broadcasting\PresenceChannel;
+use App\Models\ChatRoom;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 
 class MessagesRead implements ShouldBroadcastNow
@@ -16,9 +16,9 @@ class MessagesRead implements ShouldBroadcastNow
         public string $readAt,
     ) {}
 
-    public function broadcastOn(): PresenceChannel
+    public function broadcastOn(): array
     {
-        return new PresenceChannel('chat.room.'.$this->roomId);
+        return ChatRoom::find($this->roomId)?->messageBroadcastChannels() ?? [];
     }
 
     public function broadcastAs(): string

@@ -206,6 +206,11 @@ class MessageController extends Controller
         $wasFirstMessage = $room->last_message_at === null;
 
         $message = DB::transaction(function () use ($body, $hasImage, $request, $currentUserId, $room, $replyToId, $uploadIds) {
+            if ($room->type === ChatRoom::TYPE_GROUP) {
+                ChatRoom::query()->lockForUpdate()->findOrFail($room->id);
+                abort_unless($room->users()->whereKey($currentUserId)->exists(), 403);
+            }
+
             $message = Message::query()->create([
                 'user_id' => $currentUserId,
                 'chat_room_id' => $room->id,
@@ -268,6 +273,34 @@ class MessageController extends Controller
         }
 
         return response()->json($response, 201);
+    }
+
+    public function storeSystem(Request $request, ChatRoom $room): JsonResponse
+    {
+        abort_unless($room->canSendSystemMessage($request->user()), 403);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $message = DB::transaction(function () use ($room, $validated) {
+            $message = $room->messages()->create([
+                'user_id' => null,
+                'body' => $validated['body'],
+            ]);
+
+            $room->update(['last_message_at' => $message->created_at]);
+
+            return $message;
+        });
+
+        try {
+            broadcast(new MessageSent($message));
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
+        return response()->json(['message' => $this->formatMessage($message, $request->user()->id)], 201);
     }
 
     public function destroy(Message $message): JsonResponse
