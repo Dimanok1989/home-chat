@@ -5,6 +5,7 @@ import ChatSidebarMenuProfileItem from './ChatSidebarMenuProfileItem.vue';
 import ChatSidebarMenuInviteItem from './ChatSidebarMenuInviteItem.vue';
 
 defineProps({
+    isAdmin: Boolean,
     avatarUrl: {
         type: String,
         default: null,
@@ -19,7 +20,7 @@ defineProps({
     },
 });
 
-const emit = defineEmits(['openProfile', 'openSettings', 'openInvite']);
+const emit = defineEmits(['openProfile', 'openSettings', 'openInvite', 'openUsers']);
 
 const menuOpen = ref(false);
 const menuRef = ref(null);
@@ -92,6 +93,14 @@ onUnmounted(() => {
                     </span>
                 </template>
                 Настройки
+            </ChatSidebarMenuRow>
+            <ChatSidebarMenuRow v-if="isAdmin" @click="closeMenu(); emit('openUsers')">
+                <template #icon>
+                    <span class="grid size-6 shrink-0 place-items-center">
+                        <span class="app-icon fa-solid fa-users size-4" aria-hidden="true"></span>
+                    </span>
+                </template>
+                Пользователи
             </ChatSidebarMenuRow>
             <ChatSidebarMenuInviteItem @click="handleOpenInvite" />
         </div>

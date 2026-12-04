@@ -20,6 +20,10 @@ const props = defineProps({
         type: String,
         default: 'Отмена',
     },
+    loadingLabel: {
+        type: String,
+        default: 'Удаление...',
+    },
     loading: {
         type: Boolean,
         default: false,
@@ -71,7 +75,7 @@ function handleKeydown(event) {
                     class="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors enabled:hover:bg-red-700 enabled:active:bg-red-800 disabled:bg-red-300 dark:disabled:bg-red-900"
                     @click="emit('confirm')"
                 >
-                    {{ loading ? 'Удаление...' : confirmLabel }}
+                    {{ loading ? loadingLabel : confirmLabel }}
                 </button>
             </div>
         </div>

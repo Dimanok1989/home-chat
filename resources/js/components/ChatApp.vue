@@ -43,6 +43,7 @@ const newMessage = ref('');
 const currentUserId = ref(
     Number(document.querySelector('meta[name="user-id"]')?.getAttribute('content') ?? 0) || null,
 );
+const isAdmin = ref(document.querySelector('meta[name="is-admin"]')?.content === '1');
 const sending = ref(false);
 const error = ref('');
 const loadingOlder = ref(false);
@@ -287,6 +288,11 @@ function applyGroupSettings(settings) {
 }
 
 const isChatOpen = computed(() => Boolean(activeRoomId.value || pendingDirectUser.value));
+const directPeerDeleted = computed(() => Boolean(activeRoom.value?.peer?.is_deleted || pendingDirectUser.value?.is_deleted));
+const canCompose = computed(() => isChatOpen.value && !directPeerDeleted.value);
+const memberListRevision = ref(0);
+const deletedUserIds = new Set();
+
 const composeTarget = computed(() => activeRoomId.value
     ? `room:${activeRoomId.value}`
     : `user:${pendingDirectUser.value?.id ?? ''}`);
@@ -351,7 +357,7 @@ const roomOnline = computed(() => {
     const result = {};
 
     for (const room of rooms.value) {
-        if (room.type !== 'direct') {
+        if (room.type !== 'direct' || room.peer?.is_deleted) {
             result[room.id] = false;
             continue;
         }
@@ -1054,10 +1060,50 @@ function handleMessageDeleted(payload) {
     updateRoomAfterDelete(payload);
 }
 
+function handleUserDeleted({ userId }) {
+    const id = Number(userId);
+    if (deletedUserIds.has(id)) return;
+    deletedUserIds.add(id);
+
+    if (id === currentUserId.value) {
+        window.location.reload();
+        return;
+    }
+
+    for (const room of rooms.value) {
+        if (room.peer?.id === id) room.peer.is_deleted = true;
+        if (room.members?.some((member) => member.id === id)) {
+            room.members = room.members.filter((member) => member.id !== id);
+        }
+    }
+
+    memberListRevision.value++;
+    if (pendingDirectUser.value?.id === id) pendingDirectUser.value.is_deleted = true;
+    if (directPeerDeleted.value) {
+        stopTyping();
+        clearPeerTyping();
+        clearReply();
+        closeSendModal();
+        isDragging.value = false;
+    }
+}
+
+function handleUserRestored({ userId }) {
+    const id = Number(userId);
+    deletedUserIds.delete(id);
+
+    const room = rooms.value.find((room) => room.peer?.id === id);
+    if (room) room.peer.is_deleted = false;
+    if (pendingDirectUser.value?.id === id) pendingDirectUser.value.is_deleted = false;
+
+    memberListRevision.value++;
+    void loadRooms().catch((error) => console.error('Не удалось обновить список чатов', error));
+}
+
 function handleProfileUpdated(payload) {
     const userId = Number(payload.id);
 
-    if (!userId) {
+    if (!userId || deletedUserIds.has(userId)) {
         return;
     }
 
@@ -1255,6 +1301,7 @@ function subscribeUserChannel() {
             }
         })
         .listen('.ChatRoomRemoved', handleChatRoomRemoved)
+        .listen('.UserAdminGranted', () => { isAdmin.value = true; })
         .listen('.MessageSent', handleMessageSent)
         .listen('.MessageDeleted', handleMessageDeleted)
         .listen('.MessageEdited', handleMessageEdited)
@@ -1380,7 +1427,7 @@ function closeActiveRoom() {
 }
 
 function startCall(mode) {
-    if (!activeRoom.value || activeRoom.value.type !== 'direct') {
+    if (!activeRoom.value || activeRoom.value.type !== 'direct' || directPeerDeleted.value) {
         return;
     }
 
@@ -1688,7 +1735,7 @@ function handleMessagesScroll() {
 async function sendMessage() {
     const body = newMessage.value.trim();
 
-    if (!body || sending.value || !isChatOpen.value) {
+    if (!body || sending.value || !canCompose.value) {
         return;
     }
 
@@ -1737,7 +1784,7 @@ async function sendMessage() {
 }
 
 function openSendModal(files) {
-    if (!isChatOpen.value || sending.value || files.length === 0) return;
+    if (!canCompose.value || sending.value || files.length === 0) return;
 
     if (files.length > 10 || files.some((file) => file.size > 2 * 1024 ** 3)) {
         notifyError('Можно прикрепить до 10 файлов размером до 2 ГБ каждый.');
@@ -1834,7 +1881,7 @@ async function uploadAttachment(item, updateProgress, signal) {
 }
 
 async function sendMessageWithAttachments() {
-    if (pendingAttachments.value.length === 0 || sending.value || !isChatOpen.value) return;
+    if (pendingAttachments.value.length === 0 || sending.value || !canCompose.value) return;
 
     const controller = new AbortController();
     attachmentSendController = controller;
@@ -1890,7 +1937,7 @@ function handleFileSelect(event) {
 }
 
 function handlePaste(event) {
-    if (!isChatOpen.value || sending.value || pendingAttachments.value.length) return;
+    if (!canCompose.value || sending.value || pendingAttachments.value.length) return;
 
     const files = Array.from(event.clipboardData?.files ?? []);
     if (files.length === 0) return;
@@ -1900,7 +1947,7 @@ function handlePaste(event) {
 }
 
 function handleDragOver(event) {
-    if (!sending.value && Array.from(event.dataTransfer?.types ?? []).includes('Files')) {
+    if (canCompose.value && !sending.value && Array.from(event.dataTransfer?.types ?? []).includes('Files')) {
         event.preventDefault();
         isDragging.value = true;
     }
@@ -1985,7 +2032,7 @@ function showContextMenu(event, payload) {
         canDelete: Boolean(message && (isSystemMessage(message)
             ? canEditRoomSettings.value
             : message.is_mine)),
-        canReply: Boolean(message && !message.is_system && !isCall),
+        canReply: Boolean(canCompose.value && message && !message.is_system && !isCall),
         canEdit: Boolean(message?.is_mine && !message.is_system && !isCall
             && Date.now() < Date.parse(message.created_at) + 60 * 60 * 1000),
     };
@@ -2034,6 +2081,7 @@ async function saveMessageEdit(body) {
 
 function replyToMessage(message) {
     hideAllContextMenus();
+    if (!canCompose.value) return;
     replyingTo.value = message;
 
     nextTick(() => {
@@ -2329,6 +2377,8 @@ onMounted(async () => {
         subscribeUserChannel();
         window.Echo.private('chat.profiles')
             .listen('.ProfileUpdated', handleProfileUpdated)
+            .listen('.UserDeleted', handleUserDeleted)
+            .listen('.UserRestored', handleUserRestored)
             .error((err) => {
                 console.error('Echo profiles channel error', err);
             });
@@ -2405,6 +2455,7 @@ onUnmounted(() => {
             v-show="!isMobile || !mobileChatOpen"
             class="min-h-0 min-w-0 flex-1 md:flex-none"
             :rooms="rooms"
+            :is-admin="isAdmin"
             :active-room-id="activeRoomId"
             :room-online="roomOnline"
             :incoming-call="incomingCallNotification"
@@ -2414,6 +2465,8 @@ onUnmounted(() => {
             @show-room-context-menu="showRoomContextMenu"
             @accept-incoming-call="acceptIncomingCall"
             @dismiss-incoming-call="dismissIncomingCall"
+            @user-deleted="handleUserDeleted({ userId: $event })"
+            @user-restored="handleUserRestored({ userId: $event })"
         >
             <ChatAudioHeader v-if="isMobile && !mobileChatOpen" />
         </ChatSidebar>
@@ -2466,7 +2519,7 @@ onUnmounted(() => {
                         <p v-if="activeRoom?.type === 'group'" class="text-xs text-primary dark:text-pale">
                             Участники · {{ activeRoom.members?.length ?? 0 }}
                         </p>
-                        <p v-else-if="peerTyping || peerStatus" class="truncate text-xs text-primary dark:text-pale">
+                        <p v-else-if="!directPeerDeleted && (peerTyping || peerStatus)" class="truncate text-xs text-primary dark:text-pale">
                             {{ peerTyping ? 'Печатает…' : peerStatus }}
                         </p>
                     </div>
@@ -2499,7 +2552,7 @@ onUnmounted(() => {
 
                 <!-- Call button -->
                 <button
-                    v-if="activeRoom?.type === 'direct'"
+                    v-if="activeRoom?.type === 'direct' && !directPeerDeleted"
                     type="button"
                     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-primary transition hover:bg-pale dark:text-soft-sage dark:hover:bg-night-hover"
                     aria-label="Аудиозвонок"
@@ -2508,7 +2561,7 @@ onUnmounted(() => {
                 >
                     <span class="app-icon fa-solid fa-phone h-5 w-5 text-[1.25rem]" aria-hidden="true"></span>
                 </button>
-                <button v-if="activeRoom?.type === 'direct'" type="button"
+                <button v-if="activeRoom?.type === 'direct' && !directPeerDeleted" type="button"
                     class="grid size-9 shrink-0 place-items-center rounded-full text-primary hover:bg-pale dark:text-soft-sage dark:hover:bg-night-hover"
                     aria-label="Видеозвонок" title="Видеозвонок" @click="startCall('video')">
                     <span class="app-icon fa-solid fa-video size-5 text-[1.25rem]" aria-hidden="true"></span>
@@ -2553,7 +2606,10 @@ onUnmounted(() => {
                 </div>
 
                 <div class="w-full shrink-0 md:max-w-[44rem]">
-                    <ChatMessageInput
+                    <p v-if="directPeerDeleted" class="rounded-xl bg-card px-4 py-3 text-center text-sm text-dim dark:bg-night-panel dark:text-soft-sage" role="status">
+                        Пользователь удалён. Отправка сообщений недоступна.
+                    </p>
+                    <ChatMessageInput v-else
                         ref="messageInputRef"
                         :model-value="newMessage"
                         :sending="sending"
@@ -2574,7 +2630,7 @@ onUnmounted(() => {
             aria-label="Закрыть сведения о чате" tabindex="-1" @click="closeGroupDetails" />
         <ChatGroupDetails
             v-if="showGroupDetails && hasRoomDetails && (!isMobile || mobileChatOpen)"
-            :key="activeRoomId"
+            :key="`${activeRoomId}:${memberListRevision}`"
             :room="activeRoom"
             :current-user-id="currentUserId"
             :online-users="roomPresenceUsers[activeRoomId] ?? []"

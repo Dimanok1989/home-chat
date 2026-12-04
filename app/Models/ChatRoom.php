@@ -347,17 +347,20 @@ class ChatRoom extends Model
         return $this->users()->where('users.id', $user->id)->exists();
     }
 
-    public function titleFor(User $user): string
+    public function directPeer(int $userId): BelongsToMany
     {
-        if ($this->type === self::TYPE_GLOBAL || $this->type === self::TYPE_GROUP) {
-            return $this->name ?? 'Чат';
+        return $this->users()->where('users.id', '!=', $userId);
+    }
+
+    public function ensureCanSendToDirectPeer(int $userId): void
+    {
+        if ($this->type === self::TYPE_DIRECT) {
+            abort_if(
+                $this->directPeer($userId)->sharedLock()->first() === null,
+                403,
+                'Пользователь удалён. Отправка сообщений недоступна.',
+            );
         }
-
-        $other = $this->users()
-            ->where('users.id', '!=', $user->id)
-            ->first();
-
-        return $other?->displayName() ?? 'Диалог';
     }
 
     /**
@@ -381,8 +384,8 @@ class ChatRoom extends Model
         $peer = null;
 
         if ($this->type === self::TYPE_DIRECT) {
-            $other = $this->users->firstWhere('id', '!=', $user->id);
-            $peer = $other?->toPeerPayload();
+            $other = $this->directPeer($user->id)->withTrashed()->first();
+            $peer = $other ? [...$other->toPeerPayload(), 'is_deleted' => $other->trashed()] : null;
         }
 
         $this->ensureMembership($user->id);
@@ -390,7 +393,9 @@ class ChatRoom extends Model
         return [
             'id' => $this->id,
             'type' => $this->type,
-            'title' => $this->titleFor($user),
+            'title' => $this->type === self::TYPE_DIRECT
+                ? ($peer['display_name'] ?? 'Диалог')
+                : ($this->name ?? 'Чат'),
             'peer' => $peer,
             'can_send_system_message' => $this->canSendSystemMessage($user),
             'can_edit_room_settings' => $this->canEditRoomSettings($user),

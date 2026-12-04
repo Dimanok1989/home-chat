@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class MessageController extends Controller
@@ -141,7 +142,7 @@ class MessageController extends Controller
     {
         $validated = $request->validate([
             'room_id' => ['nullable', 'integer', 'exists:chat_rooms,id', 'required_without:user_id'],
-            'user_id' => ['nullable', 'integer', 'exists:users,id', 'required_without:room_id'],
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->withoutTrashed(), 'required_without:room_id'],
             'body' => ['nullable', 'string', 'max:1000'],
             'image' => ['nullable', 'image', 'max:5120'],
             'upload_ids' => ['sometimes', 'array', 'list', 'max:'.ChatUpload::MAX_ATTACHMENTS],
@@ -211,6 +212,8 @@ class MessageController extends Controller
                 ChatRoom::query()->lockForUpdate()->findOrFail($room->id);
                 abort_unless($room->users()->whereKey($currentUserId)->exists(), 403);
             }
+
+            $room->ensureCanSendToDirectPeer($currentUserId);
 
             $message = Message::query()->create([
                 'user_id' => $currentUserId,

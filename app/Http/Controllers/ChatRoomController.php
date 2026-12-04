@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -66,7 +67,7 @@ class ChatRoomController extends Controller
     public function storeDirect(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->withoutTrashed()],
         ]);
 
         /** @var User $user */
@@ -114,7 +115,7 @@ class ChatRoomController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'user_ids' => ['required', 'array', 'min:1'],
-            'user_ids.*' => ['integer', 'exists:users,id', 'distinct'],
+            'user_ids.*' => ['integer', Rule::exists('users', 'id')->withoutTrashed(), 'distinct'],
         ]);
 
         /** @var User $user */
@@ -159,7 +160,7 @@ class ChatRoomController extends Controller
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
             'remove_avatar' => ['nullable', 'boolean'],
             'add_user_ids' => $canChangeMembers ? ['sometimes', 'array', 'list'] : ['prohibited'],
-            'add_user_ids.*' => ['required', 'integer', 'distinct', 'exists:users,id'],
+            'add_user_ids.*' => ['required', 'integer', 'distinct', Rule::exists('users', 'id')->withoutTrashed()],
             'remove_user_ids' => $canChangeMembers ? ['sometimes', 'array', 'list'] : ['prohibited'],
             'remove_user_ids.*' => ['required', 'integer', 'distinct'],
         ]);

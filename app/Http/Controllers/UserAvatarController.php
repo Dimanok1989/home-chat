@@ -42,13 +42,13 @@ class UserAvatarController extends Controller
 
     private function canViewAvatar(User $viewer, User $target): bool
     {
-        if ($viewer->id === $target->id) {
+        if ($viewer->is_admin || $viewer->is($target)) {
             return true;
         }
 
         return ChatRoom::query()
             ->forUser($viewer->id)
-            ->whereHas('users', fn ($query) => $query->where('users.id', $target->id))
+            ->whereHas('users', fn ($query) => $query->withTrashed()->where('users.id', $target->id))
             ->exists();
     }
 }

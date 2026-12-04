@@ -7,6 +7,7 @@
         <meta name="user-id" content="{{ auth()->id() }}">
         <meta name="user-name" content="{{ auth()->user()->name }}">
 
+        <meta name="is-admin" content="{{ auth()->user()->is_admin ? '1' : '0' }}">
         <meta name="theme-mode" content="{{ auth()->user()->theme_mode ?? 'system' }}">
 
         <title>Домашний чат</title>

@@ -12,6 +12,7 @@ use App\Support\BroadcastsUnreadCount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class CallController extends Controller
 {
@@ -41,7 +42,7 @@ class CallController extends Controller
     public function signal(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'target_user_id' => 'required|integer|exists:users,id',
+            'target_user_id' => ['required', 'integer', Rule::exists('users', 'id')->withoutTrashed()],
             'type' => 'required|string|in:offer,answer,ice-candidate,hangup,camera-state',
             'payload' => 'required|array:call_id,sdp,video,restart,candidate,reason,enabled',
             'payload.call_id' => 'sometimes|uuid',
@@ -71,7 +72,7 @@ class CallController extends Controller
     {
         $data = $request->validate([
             'room_id' => 'required|integer|exists:chat_rooms,id',
-            'caller_user_id' => 'required|integer|exists:users,id',
+            'caller_user_id' => ['required', 'integer', Rule::exists('users', 'id')->withoutTrashed()],
             'duration' => 'nullable|integer|min:0',
             'was_answered' => 'required|boolean',
             'video' => 'sometimes|boolean',
@@ -119,7 +120,9 @@ class CallController extends Controller
 
         $wasFirstMessage = $room->last_message_at === null;
 
-        $message = DB::transaction(function () use ($room, $body, $callerUserId) {
+        $message = DB::transaction(function () use ($room, $body, $callerUserId, $user) {
+            $room->ensureCanSendToDirectPeer($user->id);
+
             $message = Message::query()->create([
                 'user_id' => $callerUserId,
                 'chat_room_id' => $room->id,

@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { formatTime } from '../../../utils/chatFormat';
 import ChatEditProfileModal from './ChatEditProfileModal.vue';
+import ChatAdminUsers from './ChatAdminUsers.vue';
 import ChatInvitePage from './ChatInvitePage.vue';
 import ChatSidebarMenu from './menu/ChatSidebarMenu.vue';
 import ChatSidebarProfile from './ChatSidebarProfile.vue';
@@ -11,6 +12,7 @@ import ChatUserAvatar from '../shared/ChatUserAvatar.vue';
 import ChatLinkifiedText from '../shared/ChatLinkifiedText.vue';
 
 const props = defineProps({
+    isAdmin: Boolean,
     rooms: {
         type: Array,
         default: () => [],
@@ -29,7 +31,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['selectRoom', 'startDirect', 'openCreateGroup', 'showRoomContextMenu', 'acceptIncomingCall', 'dismissIncomingCall']);
+const emit = defineEmits(['selectRoom', 'startDirect', 'openCreateGroup', 'showRoomContextMenu', 'acceptIncomingCall', 'dismissIncomingCall', 'userDeleted', 'userRestored']);
 
 
 const { themeMode, setThemeMode } = useTheme();
@@ -451,12 +453,14 @@ onUnmounted(() => {
         <div v-if="sidebarView === 'chats'" class="border-b border-line p-3 dark:border-night-line">
             <div class="flex items-center gap-2">
                 <ChatSidebarMenu
+                    :is-admin="isAdmin"
                     :avatar-url="menuAvatar.avatarUrl"
                     :avatar-name="menuAvatar.name"
                     :avatar-initial="menuAvatar.initial"
                     @open-profile="openProfile"
                     @open-settings="openSettings"
                     @open-invite="sidebarView = 'invite'"
+                    @open-users="sidebarView = 'users'"
                 />
 
                 <label class="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface px-3 text-dim focus-within:ring-2 focus-within:ring-sage dark:bg-night-inset dark:text-soft-sage">
@@ -497,6 +501,13 @@ onUnmounted(() => {
             <ChatInvitePage
                 v-else-if="sidebarView === 'invite'"
                 @back="backToChats"
+            />
+
+            <ChatAdminUsers
+                v-else-if="sidebarView === 'users'"
+                @back="backToChats"
+                @deleted="emit('userDeleted', $event)"
+                @restored="emit('userRestored', $event)"
             />
 
             <ChatSidebarSettings

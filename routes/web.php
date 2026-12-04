@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CallController;
 use App\Http\Controllers\ChatAttachmentController;
@@ -29,6 +30,14 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::prefix('/api/admin/users')->middleware('can:manage-users')->group(function () {
+        Route::get('/', [AdminUserController::class, 'index']);
+        Route::get('/{user}', [AdminUserController::class, 'show'])->withTrashed();
+        Route::post('/{user}/restore', [AdminUserController::class, 'restore'])->withTrashed();
+        Route::put('/{user}/administrator', [AdminUserController::class, 'grantAdmin']);
+        Route::delete('/{user}', [AdminUserController::class, 'destroy']);
+    });
+
     Route::view('/chat', 'chat');
     Route::post('/api/invitations', [InvitationController::class, 'store']);
     Route::view('/chat/{room}', 'chat')->where('room', '[0-9]+');
@@ -45,7 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/chat-rooms/{room}/read', [ChatRoomController::class, 'markRead']);
     Route::get('/api/users/search', [UserSearchController::class, 'index']);
     Route::get('/api/users/{user}/avatar', [UserAvatarController::class, 'show'])
-        ->name('users.avatar');
+        ->withTrashed()->name('users.avatar');
     Route::patch('/api/settings', [UserSettingsController::class, 'update']);
     Route::get('/api/profile', [ProfileController::class, 'show']);
     Route::post('/api/profile', [ProfileController::class, 'update']);
